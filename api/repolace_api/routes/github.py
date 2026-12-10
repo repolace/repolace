@@ -7,14 +7,13 @@ import httpx
 import structlog
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from fastapi.responses import RedirectResponse
-from repolace_shared.db.models import GithubInstallation, RegisteredRepo
+from repolace_shared.db.models import GithubInstallation
 from repolace_shared.github.client import GithubClient
-from repolace_shared.github.schemas import Repository
-from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from repolace_api.config import ApiSettings, get_settings
 from repolace_api.deps import get_db, get_github_client
+from repolace_api.github_sync import deactivate_all_repos, sync_installation
 
 router = APIRouter(prefix="/github", tags=["github"])
 log = structlog.get_logger()
@@ -88,7 +87,7 @@ async def _handle_installation_event(payload: dict, db: AsyncSession, github: Gi
             installation.suspended_at = datetime.now(UTC)
 
     if action in ("suspend", "deleted"):
-        await _deactivate_all_repos(installation_id, db)
+        await deactivate_all_repos(installation_id, db)
         await db.commit()
     else:
         log.info("github.webhook.installation.ignored", action=action)
@@ -101,8 +100,7 @@ async def _handle_installation_repositories_event(payload: dict, db: AsyncSessio
 
 async def _sync_installation(installation_id: int, db: AsyncSession, github: GithubClient) -> None:
     try:
-        installation = await github.get_installation(installation_id)
-        repos = await github.list_installation_repos(installation_id)
+        await sync_installation(installation_id, db, github)
     except httpx.HTTPStatusError as exc:
         log.error(
             "github.api.error",
@@ -114,66 +112,3 @@ async def _sync_installation(installation_id: int, db: AsyncSession, github: Git
     except httpx.RequestError as exc:
         log.error("github.api.unreachable", installation_id=installation_id, error=str(exc))
         raise HTTPException(status_code=502, detail="GitHub API unreachable") from exc
-
-    existing = await db.get(GithubInstallation, installation.id)
-    if existing is None:
-        db.add(
-            GithubInstallation(
-                id=installation.id,
-                account_login=installation.account.login,
-                account_id=installation.account.id,
-                account_type=installation.account.type,
-            )
-        )
-    else:
-        existing.account_login = installation.account.login
-        existing.account_id = installation.account.id
-        existing.account_type = installation.account.type
-
-    await _upsert_repos(installation_id, repos, db)
-    await db.commit()
-    log.info("github.installation.synced", installation_id=installation_id, repo_count=len(repos))
-
-
-async def _upsert_repos(installation_id: int, repos: list[Repository], db: AsyncSession) -> None:
-    existing_rows = (
-        (await db.execute(select(RegisteredRepo).where(RegisteredRepo.installation_id == installation_id)))
-        .scalars()
-        .all()
-    )
-    existing_by_repo_id = {row.github_repo_id: row for row in existing_rows}
-
-    seen_repo_ids: set[int] = set()
-    for repo in repos:
-        seen_repo_ids.add(repo.id)
-        row = existing_by_repo_id.get(repo.id)
-        if row is None:
-            db.add(
-                RegisteredRepo(
-                    installation_id=installation_id,
-                    github_repo_id=repo.id,
-                    owner=repo.owner.login,
-                    name=repo.name,
-                    full_name=repo.full_name,
-                    default_branch=repo.default_branch,
-                    private=repo.private,
-                    is_active=True,
-                )
-            )
-        else:
-            row.owner = repo.owner.login
-            row.name = repo.name
-            row.full_name = repo.full_name
-            row.default_branch = repo.default_branch
-            row.private = repo.private
-            row.is_active = True
-
-    for row in existing_rows:
-        if row.github_repo_id not in seen_repo_ids:
-            row.is_active = False
-
-
-async def _deactivate_all_repos(installation_id: int, db: AsyncSession) -> None:
-    await db.execute(
-        update(RegisteredRepo).where(RegisteredRepo.installation_id == installation_id).values(is_active=False)
-    )

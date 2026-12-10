@@ -487,7 +487,7 @@ class TestIndexedChunkSpans:
 @pytest.mark.anyio
 @pytest.mark.db
 class TestApiNeverTouchesEvalRows:
-    """`_upsert_repos` and `_deactivate_all_repos` are scoped by installation id; pin that."""
+    """`_upsert_repos` and `deactivate_all_repos` are scoped by installation id; pin that."""
 
     async def seed(self, db_session):
         eval_rows = [await ensure_eval_repo(db_session, "psf/requests", s) for s in ("truncate", "head_tail")]
@@ -504,7 +504,7 @@ class TestApiNeverTouchesEvalRows:
         return sorted((r.full_name, r.installation_id, r.is_active) for r in rows)
 
     async def test_a_sync_that_names_other_repos_leaves_eval_rows_inactive(self, db_session):
-        from repolace_api.routes.github import _upsert_repos
+        from repolace_api.github_sync import _upsert_repos
 
         ids = await self.seed(db_session)
         before = await self.states(db_session, ids)
@@ -520,7 +520,7 @@ class TestApiNeverTouchesEvalRows:
         assert real.is_active is True
 
     async def test_a_sync_with_an_empty_repo_list_deactivates_the_real_repo_and_still_not_the_eval_rows(self, db_session):
-        from repolace_api.routes.github import _upsert_repos
+        from repolace_api.github_sync import _upsert_repos
 
         ids = await self.seed(db_session)
         real = (await db_session.execute(select(RegisteredRepo).where(RegisteredRepo.github_repo_id == 555))).scalar_one()
@@ -535,10 +535,10 @@ class TestApiNeverTouchesEvalRows:
         assert all(active is False for *_, active in await self.states(db_session, ids))
 
     async def test_suspending_the_real_installation_does_not_reach_the_eval_rows(self, db_session):
-        from repolace_api.routes.github import _deactivate_all_repos
+        from repolace_api.github_sync import deactivate_all_repos
 
         ids = await self.seed(db_session)
-        await _deactivate_all_repos(4242, db_session)
+        await deactivate_all_repos(4242, db_session)
         await db_session.commit()
         assert [(name, inst) for name, inst, _ in await self.states(db_session, ids)] == [
             ("eval/psf/requests@head_tail", -1), ("eval/psf/requests@truncate", -1),
