@@ -187,7 +187,9 @@ as_user docker pull -q busybox:1.36 >/dev/null
 # from "reachable": ask for a session token instead, which only a reachable service hands out. A positive
 # control proves the container has network at all, and the rule's own packet counter proves the block is what
 # stopped the request (that the connection really is made as uid ${uid}), not a broken container.
-as_user docker run --rm busybox:1.36 wget -q -T 6 -O /dev/null http://archive.ubuntu.com/ubuntu/ \
+# A file, not the directory: archive.ubuntu.com answers 403 for `/ubuntu/` itself, which wget counts as a failure
+# (found on the first real boot, 2026-12-10).
+as_user docker run --rm busybox:1.36 wget -q -T 6 -O /dev/null http://archive.ubuntu.com/ubuntu/dists/noble/InRelease \
   || { echo "a container has no outbound network; the metadata check would prove nothing" >&2; exit 1; }
 token="$(as_user docker run --rm busybox:1.36 wget -q -T 4 -O - --post-data='' \
   --header 'X-aws-ec2-metadata-token-ttl-seconds: 60' http://169.254.169.254/latest/api/token 2>/dev/null || true)"

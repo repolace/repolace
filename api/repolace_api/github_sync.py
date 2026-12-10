@@ -17,9 +17,30 @@ from sqlalchemy.ext.asyncio import AsyncSession
 log = structlog.get_logger()
 
 
-async def sync_installation(installation_id: int, db: AsyncSession, github: GithubClient) -> int:
-    """Make the database match what GitHub says about one installation. Commits; returns the repo count."""
+def account_allowed(installation: Installation, allowed_account_ids: frozenset[int] | None) -> bool:
+    """None (`ALLOWED_INSTALLATION_ACCOUNT_IDS` unset or empty) allows every account."""
+    return allowed_account_ids is None or installation.account.id in allowed_account_ids
+
+
+async def sync_installation(
+    installation_id: int,
+    db: AsyncSession,
+    github: GithubClient,
+    allowed_account_ids: frozenset[int] | None = None,
+) -> int | None:
+    """Make the database match what GitHub says about one installation. Commits; returns the repo count.
+
+    Returns None, writing nothing, for an installation whose account is not in `allowed_account_ids`.
+    """
     installation = await github.get_installation(installation_id)
+    if not account_allowed(installation, allowed_account_ids):
+        log.warning(
+            "github.installation.refused",
+            installation_id=installation_id,
+            account_id=installation.account.id,
+            account=installation.account.login,
+        )
+        return None
     repos = await github.list_installation_repos(installation_id)
 
     await upsert_installation(installation, db)

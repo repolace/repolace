@@ -107,3 +107,19 @@ async def test_a_sync_after_an_unsuspend_clears_the_timestamp(db_session, db_ses
 
     db_session.expire_all()
     assert (await db_session.get(GithubInstallation, 1)).suspended_at is None
+
+
+async def test_an_account_off_the_allowlist_is_skipped_not_failed(db_session, db_session_factory):
+    failed = await register_installations(db_session_factory, two_accounts(), allowed_account_ids=frozenset({2}))
+
+    assert failed == 0
+    assert await full_names(db_session) == ["zeta/r21", "zeta/r22"]
+    assert await db_session.get(GithubInstallation, 1) is None
+
+
+async def test_a_suspended_installation_off_the_allowlist_is_not_recorded(db_session, db_session_factory):
+    github = AppGithub({}, installation(1, "acme", suspended_at="2026-01-01T00:00:00Z"))
+
+    assert await register_installations(db_session_factory, github, allowed_account_ids=frozenset({2})) == 0
+
+    assert await db_session.get(GithubInstallation, 1) is None

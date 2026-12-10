@@ -21,7 +21,7 @@ from sqlalchemy import select
 
 pytestmark = [pytest.mark.anyio, pytest.mark.db]
 
-SECRET = "webhook-secret"
+SECRET = "webhook-secret-of-16+chars"
 
 
 def repository(repo_id: int, name: str, **overrides) -> Repository:
@@ -54,20 +54,36 @@ class SyncGithub:
 
 class Settings:
     github_app_webhook_secret = SECRET
+    installation_account_ids = None
 
 
-async def deliver(session_factory, github: SyncGithub, event: str, action: str) -> httpx.Response:
+class OnlyAccount2(Settings):
+    installation_account_ids = frozenset({2})
+
+
+async def post_webhook(
+    session_factory, github: SyncGithub, body, headers: dict, settings: type = Settings
+) -> httpx.Response:
     app = FastAPI()
     app.include_router(github_router)
     app.state.session_factory = session_factory
     app.dependency_overrides[get_github_client] = lambda: github
-    app.dependency_overrides[get_settings] = Settings
-    body = json.dumps({"action": action, "installation": {"id": INSTALLATION_ID}}).encode()
-    signature = "sha256=" + hmac.new(SECRET.encode(), body, hashlib.sha256).hexdigest()
+    app.dependency_overrides[get_settings] = settings
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
-        return await client.post(
-            "/github/webhook", content=body, headers={"X-Hub-Signature-256": signature, "X-GitHub-Event": event}
-        )
+        return await client.post("/github/webhook", content=body, headers=headers)
+
+
+def signed(body: bytes) -> str:
+    return "sha256=" + hmac.new(SECRET.encode(), body, hashlib.sha256).hexdigest()
+
+
+async def deliver(
+    session_factory, github: SyncGithub, event: str, action: str, settings: type = Settings
+) -> httpx.Response:
+    body = json.dumps({"action": action, "installation": {"id": INSTALLATION_ID}}).encode()
+    return await post_webhook(
+        session_factory, github, body, {"X-Hub-Signature-256": signed(body), "X-GitHub-Event": event}, settings
+    )
 
 
 async def repos_by_id(session) -> dict[int, RegisteredRepo]:
@@ -115,3 +131,66 @@ async def test_a_github_error_is_a_502_and_writes_nothing(db_session, db_session
 
     assert response.status_code == 502
     assert await repos_by_id(db_session) == {}
+
+
+async def test_an_installation_of_an_account_not_on_the_allowlist_is_acknowledged_and_writes_nothing(
+    db_session, db_session_factory
+):
+    response = await deliver(db_session_factory, SyncGithub(repository(1, "one")), "installation", "created", OnlyAccount2)
+
+    assert response.status_code == 200
+    assert await repos_by_id(db_session) == {}
+    assert await db_session.get(GithubInstallation, INSTALLATION_ID) is None
+
+
+async def test_an_installation_of_an_allowed_account_syncs(db_session, db_session_factory):
+    class OnlyAccount1(Settings):
+        installation_account_ids = frozenset({1})
+
+    await deliver(db_session_factory, SyncGithub(repository(1, "one")), "installation", "created", OnlyAccount1)
+
+    assert set(await repos_by_id(db_session)) == {1}
+
+
+async def test_a_non_ascii_signature_is_401_not_a_crash(db_session_factory):
+    headers = {"X-Hub-Signature-256": "sha256=\u00e9".encode("latin-1"), "X-GitHub-Event": "ping"}
+
+    response = await post_webhook(db_session_factory, SyncGithub(), b"{}", headers)
+
+    assert response.status_code == 401
+
+
+@pytest.mark.parametrize(
+    "payload", [b"[]", b"null", b"42", b"not json", b"{}", b'{"installation": 5}', b'{"installation": {"id": "x"}}']
+)
+async def test_a_signed_payload_of_the_wrong_shape_is_ignored_not_a_500(db_session, db_session_factory, payload):
+    for event in ("installation", "installation_repositories"):
+        headers = {"X-Hub-Signature-256": signed(payload), "X-GitHub-Event": event}
+
+        response = await post_webhook(db_session_factory, SyncGithub(repository(1, "one")), payload, headers)
+
+        assert response.status_code == 200
+    assert await repos_by_id(db_session) == {}
+
+
+async def test_an_installation_event_without_an_action_is_ignored(db_session, db_session_factory):
+    body = json.dumps({"installation": {"id": INSTALLATION_ID}}).encode()
+    headers = {"X-Hub-Signature-256": signed(body), "X-GitHub-Event": "installation"}
+
+    response = await post_webhook(db_session_factory, SyncGithub(repository(1, "one")), body, headers)
+
+    assert response.status_code == 200
+    assert await repos_by_id(db_session) == {}
+
+
+async def test_a_body_over_a_megabyte_is_413_by_content_length_and_while_streaming(db_session_factory):
+    big = b"x" * 1_000_001
+    headers = {"X-Hub-Signature-256": signed(big), "X-GitHub-Event": "push"}
+
+    assert (await post_webhook(db_session_factory, SyncGithub(), big, headers)).status_code == 413
+
+    async def chunks():  # no Content-Length: the cap has to hold on what arrives
+        for _ in range(11):
+            yield b"x" * 100_000
+
+    assert (await post_webhook(db_session_factory, SyncGithub(), chunks(), headers)).status_code == 413

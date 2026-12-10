@@ -24,6 +24,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from repolace_api.billing_limits import ENDED_STATUSES, UNSETTLED_STATUSES
+from repolace_api.bodies import read_capped_body
 from repolace_api.config import BillingSettings, get_billing_settings
 from repolace_api.deps import current_user, get_db, require_same_origin, wants_html
 from repolace_api.ui.security import STRIPE_FORM_TARGETS
@@ -35,7 +36,6 @@ log = structlog.get_logger()
 PRO_STATUSES = frozenset({"active", "trialing", "past_due"})
 #: Stronger flags are never overwritten by weaker ones.
 RISK_RANK = {"refunded": 1, "fraud_warning": 2, "dispute": 3}
-MAX_WEBHOOK_BYTES = 1_000_000
 
 
 @lru_cache(maxsize=4)
@@ -157,9 +157,9 @@ async def webhook(
 ) -> dict[str, str]:
     """No session and no same-origin check: Stripe is the caller, and the signature over the raw body
     is the authentication. 2xx is returned only after the commit."""
-    body = await request.body()
-    if len(body) > MAX_WEBHOOK_BYTES:
-        raise HTTPException(status_code=413, detail="payload too large")
+    body = await read_capped_body(request)
+    if stripe_signature is not None and not stripe_signature.isascii():  # the SDK compares them and raises TypeError
+        raise HTTPException(status_code=400, detail="invalid signature")
     try:
         stripe.Webhook.construct_event(body, stripe_signature, settings.stripe_webhook_secret)
     except (ValueError, stripe.SignatureVerificationError):
