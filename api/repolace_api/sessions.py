@@ -33,7 +33,7 @@ def sign(kind: str, data: dict[str, Any], secret: str, *, max_age: int, now: flo
 
 def unsign(token: str | None, kind: str, secret: str, *, now: float | None = None) -> dict[str, Any] | None:
     """The payload, or None for anything missing, malformed, forged, of another kind or expired."""
-    if not token or token.count(".") != 1:
+    if not token or not token.isascii() or token.count(".") != 1:
         return None
     body, mac = token.split(".")
     if not hmac.compare_digest(mac.encode("ascii", "ignore"), _mac(body, secret).encode("ascii")):

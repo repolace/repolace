@@ -215,14 +215,20 @@ async def _fetch_repositories(http: httpx.AsyncClient, settings: BillingSettings
     Per repository, not per installation: `GET /user/installations` lists an installation for a user
     who can read any one of its repositories, so each installation's own list
     (`GET /user/installations/{id}/repositories`, the repositories this user can access, with their
-    permissions) is what decides.
+    permissions) is what decides. With `ALLOWED_INSTALLATION_ACCOUNT_IDS` set, only installations on those
+    accounts count (`account.id` of the installation object GitHub lists).
     """
+    allowed_accounts = settings.installation_account_ids
     headers = {"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"}
     repositories: dict[int, bool] = {}
     for installation in await _pages(http, INSTALLATIONS_URL, "installations", headers):
         # The endpoint lists only this App's installations; the client id check is a second guard.
         if installation.get("client_id") not in (None, settings.github_oauth_client_id):
             continue
+        if allowed_accounts is not None:
+            account = installation.get("account")
+            if not isinstance(account, dict) or account.get("id") not in allowed_accounts:
+                continue
         url = f"{INSTALLATIONS_URL}/{installation['id']}/repositories"
         for repo in await _pages(http, url, "repositories", headers):
             permissions = repo.get("permissions") if isinstance(repo.get("permissions"), dict) else {}

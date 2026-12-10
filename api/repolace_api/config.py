@@ -2,9 +2,25 @@ import base64
 from functools import lru_cache
 from pathlib import Path
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _REPO_ROOT_ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
+
+MIN_WEBHOOK_SECRET_CHARS = 16
+
+
+def _check_secret_length(value: str | None, name: str) -> str | None:
+    """Short webhook secrets are guessable; empty means unset for the optional ones (the example file ships `NAME=`)."""
+    if value and len(value) < MIN_WEBHOOK_SECRET_CHARS:
+        raise ValueError(f"{name} must be at least {MIN_WEBHOOK_SECRET_CHARS} characters")
+    return value
+
+
+def parse_account_ids(raw: str | None) -> frozenset[int] | None:
+    """`ALLOWED_INSTALLATION_ACCOUNT_IDS` as a set of GitHub account ids; unset or blank means no restriction (None)."""
+    items = [item.strip() for item in (raw or "").split(",") if item.strip()]
+    return frozenset(int(item) for item in items) if items else None
 
 
 class ApiSettings(BaseSettings):
@@ -22,6 +38,26 @@ class ApiSettings(BaseSettings):
     github_app_private_key_base64: str
     github_app_webhook_secret: str
     api_base_url: str = "http://localhost:8000"
+    #: Comma-separated GitHub account ids whose installations of the App are accepted. Unset or empty:
+    #: every account is. `BillingSettings` reads the same variable for the sign-in repository list.
+    allowed_installation_account_ids: str | None = None
+
+    @field_validator("github_app_webhook_secret")
+    @classmethod
+    def _webhook_secret_long_enough(cls, value: str) -> str:
+        if len(value) < MIN_WEBHOOK_SECRET_CHARS:
+            raise ValueError(f"GITHUB_APP_WEBHOOK_SECRET must be at least {MIN_WEBHOOK_SECRET_CHARS} characters")
+        return value
+
+    @field_validator("allowed_installation_account_ids")
+    @classmethod
+    def _account_ids_are_integers(cls, value: str | None) -> str | None:
+        parse_account_ids(value)  # raises ValueError on a non-integer entry
+        return value
+
+    @property
+    def installation_account_ids(self) -> frozenset[int] | None:
+        return parse_account_ids(self.allowed_installation_account_ids)
 
     @property
     def github_app_private_key(self) -> str:
@@ -90,6 +126,24 @@ class BillingSettings(BaseSettings):
     #: Local development only: no sign-in, every repository visible. Refused at start-up unless every
     #: allowed host is loopback and the base URL is plain http (`access_startup_error`).
     dev_no_auth: bool = False
+    #: Same variable as `ApiSettings.allowed_installation_account_ids`: sign-in lists only repositories of
+    #: installations whose account id is here (unset or empty: all).
+    allowed_installation_account_ids: str | None = None
+
+    @field_validator("stripe_webhook_secret")
+    @classmethod
+    def _stripe_secret_long_enough(cls, value: str | None) -> str | None:
+        return _check_secret_length(value, "STRIPE_WEBHOOK_SECRET")
+
+    @field_validator("allowed_installation_account_ids")
+    @classmethod
+    def _account_ids_are_integers(cls, value: str | None) -> str | None:
+        parse_account_ids(value)
+        return value
+
+    @property
+    def installation_account_ids(self) -> frozenset[int] | None:
+        return parse_account_ids(self.allowed_installation_account_ids)
 
     @property
     def cookie_secure(self) -> bool:
@@ -129,5 +183,11 @@ def access_startup_error(billing: BillingSettings, allowed_hosts: list[str]) -> 
         return (
             "sign-in is not configured (GITHUB_OAUTH_CLIENT_ID, GITHUB_OAUTH_CLIENT_SECRET and a SESSION_SECRET of "
             "32+ characters); every repo and task route needs it. For a local-only install set DEV_NO_AUTH=1"
+        )
+    public = [h for h in allowed_hosts if h not in LOOPBACK_HOSTS]
+    if public and not billing.cookie_secure:
+        return (
+            f"UI_ALLOWED_HOSTS names non-loopback hosts ({', '.join(public)}) but API_BASE_URL is not https, so the "
+            "session cookie would be sent without Secure over plain http"
         )
     return None

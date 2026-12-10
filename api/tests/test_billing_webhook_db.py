@@ -61,6 +61,27 @@ class TestAuthentication:
         assert (await reload(db_session, row)).status == "incomplete"
         assert await processed_count(db_session) == 0
 
+    async def test_a_non_ascii_signature_header_is_400(self, world):
+        client, *_ = world
+        body = json.dumps(event("invoice.paid", {})).encode()
+        response = await client.post(
+            "/billing/webhook", content=body, headers={"Stripe-Signature": "t=1,v1=\u00e9".encode("latin-1")}
+        )
+        assert response.status_code == 400
+
+    async def test_a_body_over_a_megabyte_is_413_before_it_is_read_whole(self, world):
+        client, *_ = world
+        big = b"x" * 1_000_001
+        response = await client.post("/billing/webhook", content=big, headers={"Stripe-Signature": sign_payload(big)})
+        assert response.status_code == 413
+
+        async def chunks():  # no Content-Length: the cap has to hold on what arrives
+            for _ in range(11):
+                yield b"x" * 100_000
+
+        response = await client.post("/billing/webhook", content=chunks(), headers={"Stripe-Signature": sign_payload(big)})
+        assert response.status_code == 413
+
     async def test_a_missing_header_is_400(self, world):
         client, *_ = world
         response = await client.post("/billing/webhook", content=json.dumps(event("invoice.paid", {})).encode())

@@ -56,7 +56,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     await engine.dispose()
 
 
-app = FastAPI(title="repolace", lifespan=lifespan)
+app = FastAPI(title="repolace", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 app.include_router(github_router)
 app.include_router(auth_router)
 app.include_router(billing_router)
