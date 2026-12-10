@@ -50,7 +50,7 @@ def github_handler(profile=None, token_ok=True, seen=None, installations=None, s
         if path == "/user/installations":
             if "raw" in installations:
                 return httpx.Response(status, json=installations["raw"])
-            return paged(request, [{"id": i, "client_id": "client-id"} for i in installations], "installations")
+            return paged(request, [{"id": i, "client_id": "client-id", "account": {"id": i + 1000}} for i in installations], "installations")
         if path.startswith("/user/installations/") and path.endswith("/repositories"):
             repos = installations[int(path.split("/")[3])]
             items = [{"id": r, "permissions": {"pull": True, "push": push}} for r, push in repos.items()]
@@ -221,8 +221,8 @@ class TestRepositorySync:
     """Access is per repository: what GitHub says the user can reach in each of this App's installations,
     and whether they can push. Read at sign-in."""
 
-    async def sign_in(self, db_session_factory, handler):
-        app = build_app(db_session_factory)
+    async def sign_in(self, db_session_factory, handler, **billing):
+        app = build_app(db_session_factory, billing=settings(**billing))
         override_github(app, handler)
         async with client_for(app) as client:
             state = await start_login(client)
@@ -254,6 +254,20 @@ class TestRepositorySync:
         assert await stored(db_session) == repos
         pages = [r.url.params["page"] for r in seen if r.url.path == "/user/installations/11/repositories"]
         assert pages == ["1", "2", "3"]
+
+    async def test_only_installations_of_allowed_accounts_are_read(self, db_session, db_session_factory):
+        seen: list = []
+        handler = github_handler(installations={11: {1: True}, 22: {3: True}}, seen=seen)
+        await self.sign_in(db_session_factory, handler, allowed_installation_account_ids="1022, 5")
+        assert await stored(db_session) == {3: True}
+        assert not [r for r in seen if r.url.path == "/user/installations/11/repositories"]
+
+    async def test_an_installation_listed_without_an_account_is_skipped_when_an_allowlist_is_set(
+        self, db_session, db_session_factory
+    ):
+        body = {"total_count": 1, "installations": [{"id": 11, "client_id": "client-id"}]}
+        await self.sign_in(db_session_factory, github_handler(installations={"raw": body}), allowed_installation_account_ids="1011")
+        assert await stored(db_session) == {}
 
     async def test_another_apps_installation_is_skipped(self, db_session, db_session_factory):
         body = {"total_count": 2, "installations": [{"id": 11, "client_id": "client-id"}, {"id": 22, "client_id": "other"}]}

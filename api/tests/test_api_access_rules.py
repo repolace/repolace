@@ -95,3 +95,21 @@ class TestStartup:
     def test_dev_no_auth_with_an_https_base_url_refuses(self):
         problem = access_startup_error(settings(dev_no_auth=True, api_base_url="https://repolace.example.com"), ["localhost"])
         assert problem is not None and "https" in problem
+
+
+class TestHttpsRequirement:
+    PUBLIC = ("localhost", "app.example.com")
+
+    def test_a_public_host_over_http_refuses(self):
+        problem = access_startup_error(settings(api_base_url="http://app.example.com"), list(self.PUBLIC))
+        assert problem is not None and "https" in problem and "app.example.com" in problem
+
+    def test_a_public_host_over_https_starts(self):
+        assert access_startup_error(settings(api_base_url="https://app.example.com"), list(self.PUBLIC)) is None
+
+    def test_loopback_hosts_over_http_still_start(self):
+        assert access_startup_error(settings(api_base_url="http://localhost:8000"), ["localhost", "127.0.0.1"]) is None
+
+
+def test_the_app_serves_no_docs_redoc_or_openapi():
+    assert app.docs_url is None and app.redoc_url is None and app.openapi_url is None

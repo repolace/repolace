@@ -11,6 +11,7 @@ from repolace_shared.db.models import GithubInstallation
 from repolace_shared.github.client import GithubClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from repolace_api.bodies import read_capped_body
 from repolace_api.config import ApiSettings, get_settings
 from repolace_api.deps import get_db, get_github_client
 from repolace_api.github_sync import deactivate_all_repos, sync_installation
@@ -46,39 +47,55 @@ async def webhook(
     x_hub_signature_256: str | None = Header(default=None),
     x_github_event: str | None = Header(default=None),
 ) -> dict[str, str]:
-    body = await request.body()
+    body = await read_capped_body(request)
     _verify_signature(body, x_hub_signature_256, settings.github_app_webhook_secret)
-    payload = json.loads(body)
+    try:
+        payload = json.loads(body)
+    except ValueError:
+        payload = None
+    if not isinstance(payload, dict):
+        log.info("github.webhook.ignored", github_event=x_github_event, reason="body is not a JSON object")
+        return {"status": "ok"}
 
-    installation_id = payload.get("installation", {}).get("id")
+    installation_id = _installation_id(payload)
     structlog.contextvars.bind_contextvars(installation_id=installation_id)
     # Not `event=`: structlog's first parameter has that name, so passing it again is a TypeError.
     log.info("github.webhook", github_event=x_github_event, action=payload.get("action"))
 
-    if x_github_event == "installation":
-        await _handle_installation_event(payload, db, github)
+    if installation_id is None:
+        log.info("github.webhook.ignored", github_event=x_github_event, reason="no installation id")
+    elif x_github_event == "installation":
+        await _handle_installation_event(payload, installation_id, db, github, settings)
     elif x_github_event == "installation_repositories":
-        await _handle_installation_repositories_event(payload, db, github)
+        await _sync_installation(installation_id, db, github, settings)
     else:
         log.info("github.webhook.ignored", github_event=x_github_event)
 
     return {"status": "ok"}
 
 
+def _installation_id(payload: dict) -> int | None:
+    installation = payload.get("installation")
+    installation_id = installation.get("id") if isinstance(installation, dict) else None
+    return installation_id if isinstance(installation_id, int) and not isinstance(installation_id, bool) else None
+
+
 def _verify_signature(body: bytes, signature: str | None, secret: str) -> None:
     if signature is None:
         raise HTTPException(status_code=401, detail="missing signature")
     expected = "sha256=" + hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()
-    if not hmac.compare_digest(expected, signature):
+    # Bytes, not str: compare_digest raises TypeError on a str with non-ASCII characters.
+    if not hmac.compare_digest(expected.encode(), signature.encode()):
         raise HTTPException(status_code=401, detail="invalid signature")
 
 
-async def _handle_installation_event(payload: dict, db: AsyncSession, github: GithubClient) -> None:
-    action = payload["action"]
-    installation_id = payload["installation"]["id"]
+async def _handle_installation_event(
+    payload: dict, installation_id: int, db: AsyncSession, github: GithubClient, settings: ApiSettings
+) -> None:
+    action = payload.get("action")
 
     if action in ("created", "unsuspend"):
-        await _sync_installation(installation_id, db, github)
+        await _sync_installation(installation_id, db, github, settings)
         return
 
     if action == "suspend":
@@ -93,14 +110,9 @@ async def _handle_installation_event(payload: dict, db: AsyncSession, github: Gi
         log.info("github.webhook.installation.ignored", action=action)
 
 
-async def _handle_installation_repositories_event(payload: dict, db: AsyncSession, github: GithubClient) -> None:
-    installation_id = payload["installation"]["id"]
-    await _sync_installation(installation_id, db, github)
-
-
-async def _sync_installation(installation_id: int, db: AsyncSession, github: GithubClient) -> None:
+async def _sync_installation(installation_id: int, db: AsyncSession, github: GithubClient, settings: ApiSettings) -> None:
     try:
-        await sync_installation(installation_id, db, github)
+        await sync_installation(installation_id, db, github, settings.installation_account_ids)
     except httpx.HTTPStatusError as exc:
         log.error(
             "github.api.error",

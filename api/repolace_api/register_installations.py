@@ -24,7 +24,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from repolace_api.config import get_settings
-from repolace_api.github_sync import deactivate_all_repos, sync_installation, upsert_installation
+from repolace_api.github_sync import account_allowed, deactivate_all_repos, sync_installation, upsert_installation
 
 log = structlog.get_logger()
 
@@ -39,9 +39,15 @@ async def handle_suspended(installation: Installation, db: AsyncSession) -> None
 
 
 async def register_installations(
-    session_factory: async_sessionmaker[AsyncSession], github: GithubClient, installation_id: int | None = None
+    session_factory: async_sessionmaker[AsyncSession],
+    github: GithubClient,
+    installation_id: int | None = None,
+    allowed_account_ids: frozenset[int] | None = None,
 ) -> int:
-    """Sync one installation, or all of them. Returns how many failed; one failure doesn't stop the rest."""
+    """Sync one installation, or all of them. Returns how many failed; one failure doesn't stop the rest.
+
+    An installation whose account is not in `allowed_account_ids` is skipped (logged, not a failure).
+    """
     if installation_id is None:
         installations = await github.list_app_installations()
     else:
@@ -50,13 +56,22 @@ async def register_installations(
 
     failed = 0
     for installation in installations:
+        if not account_allowed(installation, allowed_account_ids):
+            log.warning(
+                "register.installation.skipped",
+                installation_id=installation.id,
+                account_id=installation.account.id,
+                account=installation.account.login,
+                reason="account not in ALLOWED_INSTALLATION_ACCOUNT_IDS",
+            )
+            continue
         # A session each, so a failed installation leaves nothing half-written for the next commit.
         try:
             async with session_factory() as db:
                 if installation.suspended_at is not None:
                     await handle_suspended(installation, db)
                 else:
-                    await sync_installation(installation.id, db, github)
+                    await sync_installation(installation.id, db, github, allowed_account_ids)
         except (httpx.HTTPError, SQLAlchemyError) as exc:
             failed += 1
             log.error(
@@ -73,7 +88,9 @@ async def _run(installation_id: int | None) -> int:
     engine = create_engine(settings.database_url)
     github = GithubClient(settings.github_app_id, settings.github_app_private_key)
     try:
-        return await register_installations(create_session_factory(engine), github, installation_id)
+        return await register_installations(
+            create_session_factory(engine), github, installation_id, settings.installation_account_ids
+        )
     finally:
         await github.aclose()
         await engine.dispose()

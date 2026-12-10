@@ -17,8 +17,9 @@ Read by compose services: `api`.
 | `GITHUB_APP_SLUG` |  |
 | `GITHUB_APP_PRIVATE_KEY_BASE64` |  |
 | `GITHUB_APP_WEBHOOK_SECRET` |  |
-| `API_BASE_URL` | Where GitHub sends the user back to, and the Host values the UI and API answer to (comma-separated; add a tunnel hostname here). |
+| `API_BASE_URL` | Where GitHub sends the user back to, and the Host values the UI and API answer to (comma-separated; add a tunnel hostname here). A non-loopback UI_ALLOWED_HOSTS entry needs an https API_BASE_URL (the API refuses to start otherwise). The webhook secrets (GITHUB_APP_WEBHOOK_SECRET, STRIPE_WEBHOOK_SECRET when set) need 16+ characters. |
 | `UI_ALLOWED_HOSTS` |  |
+| `ALLOWED_INSTALLATION_ACCOUNT_IDS` | Optional, comma-separated GitHub account ids whose installations of the App are accepted (webhook, repolace-register-installations and the sign-in repository list). Empty: any account. |
 | `STRIPE_SECRET_KEY` | Billing (optional; unset, its routes answer 503) and sign-in (required, see below). Use a Stripe sandbox and a restricted key (rk_) while developing; keep live keys out of this file. |
 | `STRIPE_WEBHOOK_SECRET` |  |
 | `STRIPE_PRICE_ID` |  |
