@@ -9,6 +9,7 @@ Console scripts from every `pyproject.toml`, and the arguments declared with `ad
 | Command | Entry point | Declared in |
 | --- | --- | --- |
 | `repolace-eval` | `harness.cli:main` | `eval/pyproject.toml` |
+| `repolace-register-installations` | `repolace_api.register_installations:main` | `api/pyproject.toml` |
 | `repolace-run-task` | `repolace_pipeline.cli:main` | `pipeline/pyproject.toml` |
 
 ## `repolace-eval`

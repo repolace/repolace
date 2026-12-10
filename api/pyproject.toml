@@ -15,6 +15,9 @@ dependencies = [
     "stripe[async]>=16",
 ]
 
+[project.scripts]
+repolace-register-installations = "repolace_api.register_installations:main"
+
 [tool.uv.sources]
 repolace-shared = { workspace = true }
 

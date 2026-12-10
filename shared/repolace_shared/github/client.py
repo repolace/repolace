@@ -66,6 +66,27 @@ class GithubClient:
         response.raise_for_status()
         return Installation.model_validate(response.json())
 
+    async def list_app_installations(self) -> list[Installation]:
+        """Every account that has installed the App, suspended ones included."""
+        installations: list[Installation] = []
+        page = 1
+        while True:
+            response = await self._http.get(
+                "/app/installations",
+                headers={"Authorization": f"Bearer {build_app_jwt(self._app_id, self._private_key)}"},
+                params={"per_page": _PAGE_SIZE, "page": page},
+            )
+            response.raise_for_status()
+            batch = response.json()
+            installations.extend(Installation.model_validate(item) for item in batch)
+            if len(batch) < _PAGE_SIZE:
+                break
+            page += 1
+            if page > _MAX_PAGES:
+                log.warning("github.pagination.max_pages_exceeded", endpoint="app/installations")
+                break
+        return installations
+
     async def list_installation_repos(self, installation_id: int) -> list[Repository]:
         token = await self._token_cache.get_token(installation_id, self._http)
         repos: list[Repository] = []

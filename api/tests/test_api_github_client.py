@@ -38,6 +38,23 @@ async def test_list_branches_follows_pages_until_a_short_one():
     assert branches[-1].name == "b2-2"
 
 
+async def test_list_app_installations_follows_pages_with_the_app_jwt(monkeypatch):
+    monkeypatch.setattr("repolace_shared.github.client.build_app_jwt", lambda *_: "app-jwt")
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        page = int(request.url.params["page"])
+        assert request.url.path == "/app/installations"
+        assert request.headers["authorization"] == "Bearer app-jwt"
+        count = 100 if page == 1 else 1
+        account = {"login": "acme", "id": 1, "type": "User"}
+        return httpx.Response(200, json=[{"id": page * 1000 + i, "account": account} for i in range(count)])
+
+    installations = await client_over(handler).list_app_installations()
+
+    assert len(installations) == 101
+    assert installations[-1].id == 2000
+
+
 async def test_list_branches_raises_on_a_github_error():
     client = client_over(lambda request: httpx.Response(404, json={}))
 

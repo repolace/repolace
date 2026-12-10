@@ -202,8 +202,23 @@ Known limits of what is written (each is a thing to watch on the first boot, not
 - The rollback runs the previous images with the **new** `compose.app.yml`; a compose change the old image cannot take breaks the rollback.
 - `app_bootstrap_ref` defaults to `main`, and root runs the script it points to. Pin a commit sha for a real deploy (the stack does not enforce it yet).
 
-**Still not here:** the admin command that registers the existing installation's repositories on a fresh database (PR 3), and the docs that reverse
-the "only the site is public" rule (PR 4). **Not run by the author: `cdk deploy`, anything on a real instance, and whether this account may launch
+**Registering existing installations.** A fresh database knows no repositories, and GitHub only sends an `installation` webhook when something
+changes. After the first deploy, run this once on the host, as root:
+
+```
+cd /opt/repolace
+DOCKER_HOST=unix:///run/user/$(id -u repolace)/docker.sock docker compose -f compose.app.yml --project-directory /opt/repolace \
+  --env-file stack.env --env-file last-good.env exec -T api uv run --project api repolace-register-installations
+```
+
+It covers every installation of the App (`--installation-id N` for one), is safe to run again, and exits 1 if any installation failed. It
+makes nothing visible by itself: each user signs in afterwards, which records the repositories they may see. Tested against fakes only, not
+yet against GitHub or on a host.
+
+Then set the GitHub App's webhook URL to `<public_url>/github/webhook`, so later changes arrive by themselves, and check that one delivery
+answers 200 (the App's "Advanced" page lists them and can redeliver).
+
+**Still not here:** the docs that reverse the "only the site is public" rule (PR 4). **Not run by the author: `cdk deploy`, anything on a real instance, and whether this account may launch
 EC2 at all** (it had an "account being verified" hold on Bedrock). The prices in the plan were from memory and are to be checked before an approval.
 
 ## Honest limits
