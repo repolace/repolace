@@ -185,22 +185,40 @@ as_user docker pull -q busybox:1.36 >/dev/null
 
 # (a) The metadata service. IMDSv2 answers an unauthenticated GET with 401, so a plain GET cannot tell "blocked"
 # from "reachable": ask for a session token instead, which only a reachable service hands out. A positive
-# control proves the container has network at all, and the rule's own packet counter proves the block is what
-# stopped the request (that the connection really is made as uid ${uid}), not a broken container.
+# control proves the container has network at all, and a counting rule proves its connections are made by
+# uid ${uid}. The block rule itself is proved on a process of that user (see below).
 # A file, not the directory: archive.ubuntu.com answers 403 for `/ubuntu/` itself, which wget counts as a failure
 # (found on the first real boot, 2026-12-10).
-as_user docker run --rm busybox:1.36 wget -q -T 6 -O /dev/null http://archive.ubuntu.com/ubuntu/dists/noble/InRelease \
+# The control runs under a temporary counting rule, so it also proves the other half: that a container's
+# connections are made by uid ${uid}, which is what the block rule matches on.
+nft delete table inet repolace_probe 2>/dev/null || true
+nft add table inet repolace_probe
+nft add chain inet repolace_probe out '{ type filter hook output priority -10; policy accept; }'
+nft add rule inet repolace_probe out meta skuid "${uid}" tcp dport 80 counter
+control_ok=1
+as_user docker run --rm busybox:1.36 wget -q -T 6 -O /dev/null http://archive.ubuntu.com/ubuntu/dists/noble/InRelease || control_ok=0
+probe="$(nft list chain inet repolace_probe out)"
+nft delete table inet repolace_probe
+[[ "${control_ok}" == 1 ]] \
   || { echo "a container has no outbound network; the metadata check would prove nothing" >&2; exit 1; }
+grep -Eq 'counter packets [1-9]' <<<"${probe}" \
+  || { echo "a container's connections are not made by uid ${uid}: the metadata rule would not match them" >&2; exit 1; }
 token="$(as_user docker run --rm busybox:1.36 wget -q -T 4 -O - --post-data='' \
   --header 'X-aws-ec2-metadata-token-ttl-seconds: 60' http://169.254.169.254/latest/api/token 2>/dev/null || true)"
 if [[ -n "${token}" ]]; then
   echo "a container reached the instance metadata service: the host is NOT safe to run tasks" >&2
   exit 1
 fi
-rules="$(nft list chain inet repolace_imds output)"
-grep -Eq "skuid ${uid} ip daddr 169\.254\.169\.254 counter packets [1-9]" <<<"${rules}" \
-  || { echo "the metadata rule never matched: container traffic does not originate as uid ${uid}" >&2; exit 1; }
-log "a container cannot reach the metadata service (and the rule counted the attempt)"
+# The rule's counter does NOT rise for a container's request: rootless networking (slirp4netns) never sends it
+# to the host, so the packet never reaches the output hook (seen on the first boot, 2026-12-10). So the block
+# is proved on a process of the same user instead: its request must fail and the rule must count the drop.
+imds_drops() { nft list chain inet repolace_imds output | sed -n 's/.*ip daddr 169\.254\.169\.254 counter packets \([0-9]*\).*/\1/p'; }
+before="$(imds_drops)"
+sudo -u "${RUN_USER}" curl -s -m 4 -o /dev/null -X PUT http://169.254.169.254/latest/api/token || true
+after="$(imds_drops)"
+(( after > before )) \
+  || { echo "the metadata rule did not drop a request from ${RUN_USER} (counter ${before} -> ${after})" >&2; exit 1; }
+log "a container cannot reach the metadata service, and the block rule drops requests from ${RUN_USER}"
 
 # (b) cgroup limits. Without delegation rootless Docker warns and drops the flags, and `run` still exits 0, so
 # read the limits back from inside the container.
