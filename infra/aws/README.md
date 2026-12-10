@@ -218,7 +218,20 @@ yet against GitHub or on a host.
 Then set the GitHub App's webhook URL to `<public_url>/github/webhook`, so later changes arrive by themselves, and check that one delivery
 answers 200 (the App's "Advanced" page lists them and can redeliver).
 
-**Still not here:** the docs that reverse the "only the site is public" rule (PR 4). **Not run by the author: `cdk deploy`, anything on a real instance, and whether this account may launch
+**Public exposure.** The app host makes the API, UI and webhook public on `public_url`, a hostname separate from the site's. The site's hostname must never serve them and must never be added to the app's `UI_ALLOWED_HOSTS`; the app's hostname has one route, the app's own tunnel. Sign-in is required on every repo and task route. A security review of this public surface is in progress; its findings will be linked here when it is done (REVIEW LINK: pending). The limits above and in [docs/security.md](../../docs/security.md) stand: in-memory per-process rate limits, no server-side session revocation within 8 hours, path scrubbing by regex.
+
+**First deploy checklist** (the same list is in [docs/operations.md](../../docs/operations.md#the-app-host-public-api-and-ui)):
+
+1. Create the secrets `repolace-app-api-env`, `repolace-app-worker-env` and `repolace-app-tunnel-credentials` (contents above).
+2. Create the GitHub environment `production-app` with required reviewers.
+3. Set the repository variable `APP_DEPLOY_ENABLED`.
+4. `cdk deploy RepolaceAppStack` with context `public_url`, `app_ami_id` and `app_bootstrap_ref` (a commit sha).
+5. Run the `deploy-app` workflow for the first time and approve the deployment.
+6. Run `repolace-register-installations` (above).
+7. Set the App's webhook URL to `<public_url>/github/webhook` and check that a delivery answers 200.
+8. Update the App's setup URL and callback URL, and the OAuth callback URL, to `public_url`.
+
+**Not run by the author: `cdk deploy`, anything on a real instance, and whether this account may launch
 EC2 at all** (it had an "account being verified" hold on Bedrock). The prices in the plan were from memory and are to be checked before an approval.
 
 ## Honest limits
