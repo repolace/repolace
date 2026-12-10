@@ -53,14 +53,15 @@ async def webhook(
 
     installation_id = payload.get("installation", {}).get("id")
     structlog.contextvars.bind_contextvars(installation_id=installation_id)
-    log.info("github.webhook", event=x_github_event, action=payload.get("action"))
+    # Not `event=`: structlog's first parameter has that name, so passing it again is a TypeError.
+    log.info("github.webhook", github_event=x_github_event, action=payload.get("action"))
 
     if x_github_event == "installation":
         await _handle_installation_event(payload, db, github)
     elif x_github_event == "installation_repositories":
         await _handle_installation_repositories_event(payload, db, github)
     else:
-        log.info("github.webhook.ignored", event=x_github_event)
+        log.info("github.webhook.ignored", github_event=x_github_event)
 
     return {"status": "ok"}
 
