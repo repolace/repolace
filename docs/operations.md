@@ -21,8 +21,8 @@ All services are in `infra/docker-compose.yml`. Run compose from the repository 
 | `postgres` | `pgvector/pgvector:pg16` | 5432 | none (`POSTGRES_*` from `.env`) | Task state, code chunks and vectors, call records |
 | `redis` | `redis:7` | 6379 | none (`REDIS_PASSWORD`) | Sweeper dedupe keys |
 | `rabbitmq` | `rabbitmq:3-management` | 5672, 15672 | none (`RABBITMQ_*`) | Task queue. `infra/rabbitmq.conf` raises `consumer_timeout` |
-| `api` | `api/Dockerfile` | 8000 | `infra/api.env` | JSON API, task UI, GitHub webhook. No provider keys |
-| `site` | `api/Dockerfile`, command overridden | 8100 | `infra/site.env` | The public site. The only service a public tunnel may point at |
+| `api` | `api/Dockerfile` | 8000 | `infra/api.env` | JSON API, task UI, GitHub webhook. No provider keys. Local: localhost or a private tunnel. On the app host: its own public hostname (see [The app host](#the-app-host-public-api-and-ui)) |
+| `site` | `api/Dockerfile`, command overridden | 8100 | `infra/site.env` | The public site. The only service the site's tunnel may point at |
 | `worker` | `worker/Dockerfile` | none | `infra/worker.env` | Runs tasks on the default queue. Has the provider keys |
 | `worker-maintenance` | `worker/Dockerfile` | none | none | Beat: the sweeper and the reaper, on their own queue. No provider keys |
 
@@ -115,7 +115,24 @@ A single VM is not highly available. Recovery is a reboot, the nightly backup an
 
 **Backup restore test (2026-11-14).** The backup bucket held ten nightly dumps, one per night since 2026-11-05. The newest was fetched on the host through a five-minute presigned URL (the instance role can write to the bucket and cannot read it, which a first attempt with the role confirmed with a 403), restored with `pg_restore` into a scratch database, compared and dropped. The scratch database had the one table, its two indexes and its five columns, the same as the live one. **Both held zero rows**, so this shows that the dump is fetched and restores to the right schema; it does not show rows surviving the round trip. Repeat it once the table has rows.
 
-The tunnel stays locally managed, and the private API and UI are never routed through it.
+The tunnel stays locally managed, and the API and UI are never routed through it. The site's hostname never serves them.
+
+## The app host (public API and UI)
+
+The app host puts the API, task UI, task worker and the GitHub webhook on **their own VM**, behind **their own Cloudflare Tunnel** on a **separate public hostname** from the site (`RepolaceAppStack`, `infra/aws/compose.app.yml`, `deploy-app.sh`, `.github/workflows/deploy-app.yml`). The site hostname still never serves the API or UI, and its hostname is never in the app's `UI_ALLOWED_HOSTS`. Sign-in with GitHub is required on every repo and task route.
+
+**Status: written and tested, not deployed.** Nothing here has run on a real instance, and the public surface has not been reviewed in production. A security review of it is in progress; its findings will be linked here when it is done (REVIEW LINK: pending). Known limits stay: rate limits are in memory and per process, a session cannot be revoked server-side within its 8 hours, and error text path scrubbing is a regex. The full list is under "Known limits" in [infra/aws/README.md](../infra/aws/README.md).
+
+**First deploy checklist.** Do these in order; each is explained in [infra/aws/README.md](../infra/aws/README.md).
+
+1. Create the three secrets by hand: `repolace-app-api-env` (no provider keys; `API_BASE_URL` and `UI_ALLOWED_HOSTS` for the app hostname; `DEV_NO_AUTH` unset or `false`), `repolace-app-worker-env` (the provider keys live only here) and `repolace-app-tunnel-credentials`.
+2. Create the GitHub environment `production-app` with required reviewers. GitHub creates a missing environment with no protection.
+3. Set the repository variable `APP_DEPLOY_ENABLED`. Until you do, every job in `deploy-app.yml` is skipped.
+4. Run `cdk deploy RepolaceAppStack` with the context `public_url` (`https://host`, no path), `app_ami_id` (a pinned Ubuntu 24.04 amd64 AMI) and `app_bootstrap_ref` (a commit sha, not `main`).
+5. Run the `deploy-app` workflow for the first time and approve the `production-app` deployment. It proves the build sha on `/healthz` locally and through the public URL, and rolls back on failure.
+6. Run `repolace-register-installations` on the host to fill the fresh database from the App's existing installations (the exact command is in infra/aws/README.md).
+7. Set the GitHub App's webhook URL to `<public_url>/github/webhook` and check that a delivery answers 200 (the App's Advanced page lists deliveries and can redeliver).
+8. Update the App's setup URL and callback URL, and the OAuth callback URL, to the app hostname.
 
 ## Deployment checks
 

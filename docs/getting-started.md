@@ -99,7 +99,7 @@ repolace registers repositories only through the App's installation webhook. The
 1. In GitHub, open Settings, Developer settings, GitHub Apps, New GitHub App.
 2. **Repository permissions**: Contents read and write, Pull requests read and write, Issues read. The pipeline's preflight checks only the first two. Issues read is what listing issues needs.
 3. **Subscribe to events**: Installation, and Installation repositories (the API handles `installation` and `installation_repositories`).
-4. **Webhook**: URL `<public URL>/github/webhook`, and a secret of your choosing. GitHub must reach this URL, so use a tunnel for a local API (for example a Cloudflare Tunnel or ngrok). The route is exempt from the Host allowlist and authenticates by HMAC signature.
+4. **Webhook**: URL `<public URL>/github/webhook`, and a secret of your choosing. GitHub must reach this URL, so use a tunnel for a local API (for example a Cloudflare Tunnel or ngrok). The route is exempt from the Host allowlist and authenticates by HMAC signature. Never point the site's hostname at the API. For a hosted deployment on its own public hostname, see "The app host" in [operations.md](operations.md#the-app-host-public-api-and-ui) (written, not deployed).
 5. Generate a private key. Base64-encode the PEM onto one line and put it in `GITHUB_APP_PRIVATE_KEY_BASE64`:
 
    ```bash
