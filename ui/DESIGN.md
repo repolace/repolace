@@ -2,31 +2,31 @@
 
 Source: six Claude Design prototype pages (task list, new task, task detail finished, task detail failed, component sheet, token sheet). They are visual references only. This file is the contract for the build: server-rendered Jinja2 plus HTMX plus plain CSS, same origin as the FastAPI app, no node build, no CORS (Phase 2 plan, section 5). Where the prototype disagrees with `CLAUDE.md` or the schema, section 4 says so and the prototype loses.
 
-Prototype facts, read from the exported markup (not guessed): fonts are IBM Plex Sans and IBM Plex Mono, themes are `.theme-dark` / `.theme-light` classes on the page root, controls are 32 px, content max width 1376 px, base text 13/20. No page shows the running-task detail; the running states are only on the component sheet and in list rows.
+Prototype facts, read from the exported markup (not guessed): fonts are IBM Plex Sans and IBM Plex Mono, themes are `.theme-dark` / `.theme-light` classes on the page root, controls are 32 px, content max width 1376 px, base text 13/20. No page shows the running-task detail; the running states are only on the component sheet and in list rows. **The prototype's colours and fonts have since been replaced** by the public website's (section 1); its layout and components still apply.
 
 ---
 
 ## 1. Design tokens
 
-### 1.1 Colour (CSS custom properties, exact prototype values)
+### 1.1 Colour (CSS custom properties)
 
 Implement on `:root` (light), `:root[data-theme="dark"]`, and `@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) }`. The prototype only has two classes and no toggle; the system default and toggle are an addition (section 5).
 
+**Shared with the public website.** `--page --surface --ink --ink-2 --muted --grid --axis --border --wash --accent --accent-ink --shadow --serif --sans --mono --gutter --ease` have the same values in `site/static/site.css`, `site/benchmark_site/style.css` and `ui/static/app.css`; `api/tests/test_site_design.py` fails if they drift. Change them in all three. `--muted` is for placeholders only, never body text. Everything else below belongs to the app.
+
 | token | dark | light | use |
 |---|---|---|---|
-| `--bg` | `#0e1116` | `#f5f6f8` | page ground |
-| `--surface` | `#151a21` | `#ffffff` | panels, table, cards |
-| `--surface-2` | `#1b2129` | `#f3f5f8` | table head, file headers, hover, secondary button |
-| `--surface-3` | `#232a34` | `#e8ecf1` | branch pill, tags, bar track, pressed segment |
-| `--border` | `#2a323d` | `#d8dde4` | dividers, panel borders |
-| `--border-strong` | `#3b4552` | `#b8c0cb` | inputs, buttons, pending node |
-| `--fg` | `#e6e9ef` | `#181d25` | primary text |
-| `--fg-muted` | `#a6afbc` | `#47505d` | labels, secondary text |
-| `--fg-subtle` | `#8d97a5` | `#5a6370` | meta, issue numbers, unscored |
-| `--accent` | `#7aa7ff` | `#1d5bd0` | links, estimate band, step done |
-| `--accent-strong` | `#9dbdff` | `#1549ad` | link hover |
-| `--btn-bg` | `#3b6fe0` | `#1d5bd0` | primary button (text `--btn-fg: #ffffff`) |
-| `--focus` | `#9dbdff` | `#1d5bd0` | focus ring |
+| `--page` | `#0d0d0d` | `#f9f9f7` | page ground; primary button text |
+| `--surface` | `#1a1a19` | `#fcfcfb` | panels, table, cards |
+| `--surface-2` | `#232321` | `#f4f3ef` | table head, file headers, hover, secondary button |
+| `--surface-3` | `#2c2c2a` | `#ebeae4` | branch pill, tags, bar track, pressed segment |
+| `--border` | white at 10% | ink at 10% | dividers, panel borders |
+| `--border-strong` | `#77756d` | `#85837b` | inputs, buttons, pending node (3:1 on `--surface` and `--surface-2`) |
+| `--ink` | `#f0efec` | `#0b0b0b` | primary text; primary button fill |
+| `--ink-2` | `#c3c2b7` | `#52514e` | labels, secondary text |
+| `--fg-subtle` | `#9b998f` | `#66645f` | meta, issue numbers, unscored |
+| `--accent` | `#3987e5` | `#2a78d6` | **fills and the focus ring only**: estimate band, cost bar, selected segment and issue |
+| `--accent-ink` | `#86b6ef` | `#1c5cab` | link text, ghost button, finished step number fill |
 | `--ok` / `--ok-bg` | `#56d17a` / `#16301f` | `#16723a` / `#dcf5e3` | pr_opened, passed, stage passed |
 | `--run` / `--run-bg` | `#7aa7ff` / `#172540` | `#1d5bd0` / `#e2ecff` | running |
 | `--warn` / `--warn-bg` | `#e8bc4e` / `#33290f` | `#7f5600` / `#fdf1c8` | passed_with_test_edit, low history |
@@ -34,11 +34,11 @@ Implement on `:root` (light), `:root[data-theme="dark"]`, and `@media (prefers-c
 | `--danger` / `--danger-bg` | `#ff8a80` / `#3c1a1b` | `#b8212c` / `#ffe7e6` | failed (status, outcome, stage, error block) |
 | `--danger-line` | `#7a3532` | `#f1a7a3` | error block border (failed page only) |
 | `--info` / `--info-bg` | `#b9a8ff` / `#2a2245` | `#5a43c9` / `#ece8ff` | completed |
-| `--neutral` / `--neutral-bg` | `#a6afbc` / `#222932` | `#47505d` / `#eceff3` | queued |
+| `--neutral` / `--neutral-bg` | `#c3c2b7` / `#2c2c2a` | `#52514e` / `#efeee9` | queued |
 | `--row-live` | `#131c2b` | `#f2f6ff` | running row tint (list only) |
 | `--sel-bg` | `#172540` | `#eef4ff` | picked issue row (new task only) |
 | `--log-bg` | `#0b0d11` | `#fbf3f2` | error message block (failed page only) |
-| `--hatch` | `#1f252e` | `#eef0f3` | skipped-stage stripes |
+| `--hatch` | `#262624` | `#efeee9` | skipped-stage stripes |
 | `--add-bg` / `--add-fg` / `--add-gutter` | `#14301d` / `#d3f8d9` / `#1c4027` | `#e4f8ea` / `#0f3a1d` / `#c9efd4` | diff added |
 | `--del-bg` / `--del-fg` / `--del-gutter` | `#3a1a1c` / `#ffdcd8` / `#4d2125` | `#ffecea` / `#5a1016` / `#ffd3cf` | diff removed |
 | `--hunk-bg` / `--hunk-fg` | `#172133` / `#9dbdff` | `#e6efff` / `#1549ad` | hunk header |
@@ -48,33 +48,33 @@ Implement on `:root` (light), `:root[data-theme="dark"]`, and `@media (prefers-c
 | `--syn-num` | `#7fc8ff` | `#0b4fa8` | syntax number |
 | `--syn-com` | `#9aa4b2` | `#5a6370` | syntax comment (italic) |
 
-The token sheet documents WCAG AA pairs (dark/light ratio): ok 7.3/5.2, run 6.4/5.1, info 7.2/5.7, orange 6.6/5.3, danger 6.8/5.4, neutral 6.6/7.1, warn 8.0/5.7, diff add 12.4/11.5, diff del 12.3/12.1. These were not re-measured here. Dark values of `--run` and `--accent` are identical, as are `--neutral` and `--fg-muted`.
+`api/tests/test_ui_a11y_db.py` computes the contrast of the text pairs the stylesheet draws (status colours on their tints and on the surfaces, text and link colours, the primary button) at 4.5:1 in both themes, and `--border-strong` at 3:1. Diff, syntax and hatch pairs are not covered by it.
 
 ### 1.2 Type
 
-Families: `'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif` for UI; `'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace` for every machine value (status and outcome words, branches, costs, SHAs, ids, diffs, durations). Confirmed against the exported CSS; no other family appears.
+Families, the public website's: **Geist** (`--sans`) for UI; **Fraunces** (`--serif`) for the page `h1` only; **Geist Mono** (`--mono`) for every machine value (status and outcome words, branches, costs, SHAs, ids, diffs, durations). The fallbacks are in the shared tokens.
 
 | token | spec | use |
 |---|---|---|
-| `--t-title` | Sans 20/28, 600 | page `h1` |
+| `--t-title` | Fraunces 22/28, 560 | page `h1` |
 | `--t-heading` | Sans 16/24, 600 | error block title |
 | `--t-section` | Sans 14/20, 600 | panel `h2`, step heads, brand |
-| `--t-body` | Sans 13/20, 400/500 | default |
+| `--t-body` | Sans 14/20, 400/500 | default |
 | `--t-meta` | Sans 12/16, 400 | hints, notes, th |
 | `--t-figure` | Mono 22/28, 600 | estimate range |
 | `--t-code` | Mono 12/20, 400/500 | `.mono`, diffs; 11 px for tags, `.sofar`, scale |
 
-Self-host (no CDN; the prototype preconnects to Google Fonts and must not ship that). Six files, `font-display: swap`, normal style only: **IBM Plex Sans 400, 500, 600** and **IBM Plex Mono 400, 500, 600**, `latin` subset woff2 (about 6 files). Add `latin-ext` only if non-Latin issue titles matter; otherwise the system fallback covers them. Check that the glyphs the templates use (`·`, `—`, `−` U+2212, `–`, `→`) are in the subset you ship; U+2192 is not in Google's `latin` range, so either ship `latin-ext` or use the inline SVG arrow. Ship the SIL OFL licence text beside the fonts. Serve from `/static/fonts/` with `Cache-Control: immutable`, and `<link rel="preload" as="font" type="font/woff2" crossorigin>` for Sans 400/500 and Mono 500 only.
+Self-host (no CDN). Three variable woff2 files, `font-display: swap`, normal style, `latin` subset, byte-identical copies of the website's (`ui/static/README.md` records the hashes; a test compares them). Glyphs outside the subset fall back to the system font; U+2192 is not in it, so arrows are inline SVG. The SIL OFL text of all three ships beside them as `fonts/OFL.txt`. Served from `/ui/static/fonts/` with `Cache-Control: immutable`, and all three are preloaded.
 
 ### 1.3 Space, radius, border, shadow, motion
 
 - Space scale (px): 4, 8, 12, 16, 20, 32 -> `--space-1 .. --space-6` (4,8,12,16,20,32). Gaps of 6, 10, 14 appear ad hoc; round to the scale or keep as literals inside components.
 - Radius: `--radius-chip: 4px` (chip, tag, branch pill), `--radius-ctl: 6px` (button, stage node, input, segment group), `--radius-panel: 8px` (panel, table, estimate), `--radius-pill: 999px` (badge, label, flag).
 - Borders: 1 px `--border` on panels and tables, 1 px `--border-strong` on controls. Chips use `1px solid currentColor`; dashed for test-edit and unscored. Skipped stage: dashed.
-- Shadows: **none**. The only elevation cue is the skipped-stage tooltip (no shadow, inverted colours: `background: var(--fg); color: var(--bg)`). Selected segment: `box-shadow: inset 0 -2px 0 var(--accent)`. Running dot: `0 0 0 3px var(--run-bg)`.
+- Shadows: **none**. The only elevation cue is the skipped-stage tooltip (no shadow, inverted colours: `background: var(--ink); color: var(--page)`). Selected segment: `box-shadow: inset 0 -2px 0 var(--accent)`. Running dot: `0 0 0 3px var(--run-bg)`.
 - Layout: `.wrap { max-width: 1376px; margin: 0 auto; padding: 0 32px }`, 16 px under 900 px. New-task grid `minmax(0,1.35fr) minmax(360px,1fr)` stacks under 1000 px. Detail layout is flex-wrap: main `flex: 999 1 640px`, sidebar `flex: 1 1 300px`.
-- Controls 32 px tall (select and search 34 px); badge and chip 22 px; label pill 18 px; tag 18 px; flag 20 px.
-- Focus: `:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px }` globally.
+- Controls 32 px tall; badge and chip 22 px; label pill 18 px; tag 18 px; flag 20 px.
+- Focus: `:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px }` globally.
 - Motion: only the running spinner (1.4 s linear rotate) and a 0.12 s chevron rotation and tooltip fade. `prefers-reduced-motion` disables the spinner.
 - Icons: 16x16 inline SVG, `stroke: currentColor; stroke-width: 1.6; fill: none; round caps`, rendered at 14 px (18 px for brand). Ship a Jinja macro file `_icons.html`; icon paths are in the prototype markup (section 2 names each).
 
@@ -103,7 +103,7 @@ Square-ish (4 px radius), outlined, 22 px, mono 12, deliberately a different sha
 | `passed_with_test_edit` | `chip c-edit` | `--warn`, dashed, `--warn-bg` fill | pencil |
 | `NULL` rendered `unscored` | `chip c-unscored` | `--fg-subtle`, dashed | dash |
 
-`passed_with_test_edit` carries an approval segment: `<span class="sub" title="Approved by {{ approver }}">check approved</span>` or `<span class="sub pending">clock not approved</span>` (`.sub`: left dashed divider, `margin-left 3px; padding-left 7px`; `.pending` text is `--fg`). Approval state comes from `test_edit_approved_by` / `test_edit_approved_at` (null = not approved). `unscored` is a UI label for `outcome IS NULL`, not an enum member (section 4).
+`passed_with_test_edit` carries an approval segment: `<span class="sub" title="Approved by {{ approver }}">check approved</span>` or `<span class="sub pending">clock not approved</span>` (`.sub`: left dashed divider, `margin-left 3px; padding-left 7px`; `.pending` text is `--ink`). Approval state comes from `test_edit_approved_by` / `test_edit_approved_at` (null = not approved). `unscored` is a UI label for `outcome IS NULL`, not an enum member (section 4).
 
 ### 2.3 Stage strip (`macros/stage_strip.html`)
 
@@ -146,7 +146,7 @@ Skipped node is a `<button type="button" aria-describedby="tip-plan">` containin
 </div>
 ```
 
-`.range` mono 22/28 600. Bar is 8 px, runs $0 to the $2.00 cap; band = p50..p90 (`--accent` at .55 opacity), tick = p50 (2 px x 14 px, `--fg`). Band left = `p50/cap*100%`, width = `(p90-p50)/cap*100%`, both clamped to 0..100. The bar and scale are `aria-hidden`, so the range text and basis line carry all the information. States:
+`.range` mono 22/28 600. Bar is 8 px, runs $0 to the $2.00 cap; band = p50..p90 (`--accent` at .55 opacity), tick = p50 (2 px x 14 px, `--ink`). Band left = `p50/cap*100%`, width = `(p90-p50)/cap*100%`, both clamped to 0..100. The bar and scale are `aria-hidden`, so the range text and basis line carry all the information. States:
 - **Normal** (12 tasks): range, band, basis "Median of the last N tasks on this repo."
 - **Low history** (3 tasks): a `.flag` ("triangle low history", `--warn` on `--warn-bg`, pill, 20 px) next to the label; p90 clipped to the cap (`$0.90 – $2.00`); basis "Median of the last 3 tasks on this repo. Too few to be reliable; p90 is clipped to the $2.00 cap."
 - **Empty**: `.none` "No estimate yet" (16/24 600 muted), empty bar, basis "No history yet, capped at $2.00." The page may still be submitted; the hard stop is $2.00 (`budget_usd`).
@@ -163,11 +163,11 @@ Build note: `tasks.patch_diff` is raw unified diff text, so the server must pars
 
 ### 2.8 Buttons, inputs, filters
 
-- `.btn`: 32 px, 6 px radius, 1 px `--border-strong`, `--surface-2` fill, 500 weight, hover `--surface-3`. `.btn-primary`: `--btn-bg`, white text, hover `filter: brightness(1.08)`. `.btn-ghost`: transparent, accent text. `.btn[disabled]`: opacity .5, `cursor: not-allowed`. Link-styled buttons use `<a class="btn">`.
+- `.btn`: 32 px, 6 px radius, 1 px `--border-strong`, `--surface-2` fill, 500 weight, hover `--surface-3`. `.btn-primary`: `--ink` fill, `--page` text, hover opacity .86. `.btn-ghost`: transparent, `--accent-ink` text. `.btn[disabled]`: opacity .5, `cursor: not-allowed`. Link-styled buttons use `<a class="btn">`.
 - Segmented filter `.segs[role=group][aria-label="Filter by status"]`: seven buttons (`all` plus the six statuses), each `class="seg" aria-pressed` with a `.count`. Pressed: `--surface-3`, 600, inset 2 px accent underline. In the server-rendered build make each segment an `<a class="seg" href="?status=x&outcome=y" aria-current="true">` or a `hx-get` button; keep `aria-pressed` only if they stay buttons.
 - Outcome filter: `<label class="sel"><span>Outcome</span><select>` with `all outcomes`, `passed`, `passed_with_test_edit`, `failed`, `unscored`. `unscored` maps to `outcome IS NULL` server-side.
 - Live indicator `.live[role=status]`: dot plus "N running · rows refresh every 3 s".
-- Search `.search` (34 px, focus-within outline), issue radio list `fieldset.issues` of `label.opt` (grid `18px 1fr`, picked state `--sel-bg` plus inset 1 px accent), `.lbl` GitHub label pills, `select` for branch, `.field` (label, control, `.hint`).
+- Search `.search` (32 px, focus-within outline), issue radio list `fieldset.issues` of `label.opt` (grid `18px 1fr`, picked state `--sel-bg` plus inset 1 px accent), `.lbl` GitHub label pills, `select` for branch, `.field` (label, control, `.hint`).
 - Breadcrumbs `nav[aria-label=Breadcrumb] ol.crumbs`, last item `aria-current="page"`; `.branch` pill; `.tag`; `.back` link with arrow icon; `.costbar` (4 px track, `--accent` fill, width = cost/cap).
 
 ### 2.9 Empty states and error blocks
@@ -352,7 +352,7 @@ Add to the API or drop from the UI:
 
 Found in the prototype (keep):
 - Status and outcome are never colour-only: every badge and chip pairs an icon with the exact value text; diff lines carry a visible `+` / `-` sign; stage nodes carry icon plus state word plus duration; counts `0` are dimmed, not hidden.
-- Global `:focus-visible` ring (2 px, offset 2 px) in a dedicated `--focus` token; the search wrapper uses `:focus-within`.
+- Global `:focus-visible` ring (2 px, offset 2 px) in `--accent`; the search wrapper uses `:focus-within`.
 - Semantics: one `h1` per page, `h2` per panel (`aria-labelledby`), `<nav aria-label="Breadcrumb">` with `aria-current="page"`, table `<caption class="sr">` and `th scope="col"`, `<fieldset><legend class="sr">` for the issue radios, labelled search input, `role="status"` on the live count, `aria-live="polite"` on the confirm panel, `role="group"` on the estimate, decorative SVG `aria-hidden`, diff regions are `role="region"` with `aria-label` and `tabindex="0"` so wide code scrolls from the keyboard, native `<details>` for collapse.
 - Documented contrast: all text pairs at or above 4.5:1 in both themes (token sheet); `prefers-reduced-motion` stops the spinner; `.sr` utility for hidden labels; `<time datetime>` on dates; "No PR" has an `aria-label` on the em dash.
 
@@ -364,7 +364,7 @@ Gaps to fix in the build:
 5. **Sticky `th` inside an `overflow-x: auto` wrapper** does not stick (the scroll container is the wrapper); either drop `position: sticky` or accept it. Wrapper with `overflow-x` and no `tabindex` is not keyboard scrollable on narrow screens; add `tabindex="0"`, `role="region"`, `aria-label`.
 6. **Segmented filter** are `aria-pressed` buttons that change page state; as links they need `aria-current="true"` instead, and the count should be inside the accessible name ("failed, 1 task").
 7. **Chevron `<details>` summaries** contain an `h2` inside `summary`, which strips the heading role in some screen readers; keep the heading outside the summary.
-8. **Colour contrast not measured** for `--fg-subtle` on `--surface-2`/`--surface-3` (tags, hatch, 11 px text), `--syn-com` on diff rows, skipped-stage text on the hatch, `--border-strong` pending top rule (decorative, text carries state), and `.stepnum.done` (`--surface` text on `--accent`). The 11 px mono tags and `.sofar` are below the 12 px floor of the body scale; raise to 12 px or verify.
+8. **Colour contrast not measured** for `--fg-subtle` on `--surface-2`/`--surface-3` (tags, hatch, 11 px text), `--syn-com` on diff rows, skipped-stage text on the hatch, and `--border-strong` pending top rule (decorative, text carries state). The 11 px mono tags and `.sofar` are below the 12 px floor of the body scale; raise to 12 px or verify.
 9. **Touch targets**: controls are 32 px and segments 30 px; WCAG 2.2 AA minimum is 24 px so it passes, but 44 px is advisable for the row links and "Load more" on touch.
 10. **Selection and error feedback in the form**: the estimate and confirm update by HTMX swap into an `aria-live="polite"` region; a failed submit (422 invalid branch, 404) needs an inline `role="alert"` message with focus moved to it.
 11. **Colour-only elements that remain**: the cost bar (decorative, value is in text), the estimate bar (`aria-hidden`, text carries it), `.stage` top rule (text carries state). All acceptable; do not add new colour-only cues.

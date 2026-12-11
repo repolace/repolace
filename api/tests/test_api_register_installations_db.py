@@ -4,6 +4,7 @@ import httpx
 import pytest
 from repolace_api.register_installations import register_installations
 from repolace_shared.db.models import GithubInstallation, RegisteredRepo
+from repolace_shared.github.client import RepoListTooLargeError
 from repolace_shared.github.schemas import Installation, Repository
 from sqlalchemy import select
 
@@ -85,6 +86,26 @@ async def test_a_failing_installation_is_counted_and_the_rest_are_registered(db_
 
     assert await full_names(db_session) == ["zeta/r21"]
     assert await db_session.get(GithubInstallation, 1) is None
+
+
+async def test_a_repo_list_over_the_page_cap_fails_that_installation_and_deactivates_nothing(
+    db_session, db_session_factory
+):
+    class FirstTooLarge(AppGithub):
+        async def list_installation_repos(self, installation_id: int) -> list[Repository]:
+            if installation_id == 1:
+                raise RepoListTooLargeError("too many")
+            return await super().list_installation_repos(installation_id)
+
+    await register_installations(db_session_factory, two_accounts())
+    github = FirstTooLarge({2: [repository(21, "zeta")]}, installation(1, "acme"), installation(2, "zeta"))
+
+    assert await register_installations(db_session_factory, github) == 1
+
+    db_session.expire_all()
+    active = select(RegisteredRepo.full_name).where(RegisteredRepo.is_active).order_by(RegisteredRepo.full_name)
+    # acme's repo is untouched; zeta, listed after it, was still synced (r22 gone).
+    assert list((await db_session.execute(active)).scalars()) == ["acme/r11", "zeta/r21"]
 
 
 async def test_a_suspended_installation_is_recorded_with_no_active_repos(db_session, db_session_factory):

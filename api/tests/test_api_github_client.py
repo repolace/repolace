@@ -2,7 +2,7 @@
 
 import httpx
 import pytest
-from repolace_shared.github.client import GithubClient
+from repolace_shared.github.client import GithubClient, RepoListTooLargeError
 
 pytestmark = pytest.mark.anyio
 
@@ -89,3 +89,35 @@ async def test_branch_exists_quotes_the_name_and_reads_404_as_absent():
     assert await client.branch_exists(1, "acme", "sample", "feature/a b?") is True
     assert await client.branch_exists(1, "acme", "sample", "other") is False
     assert seen[0] == "/repos/acme/sample/branches/feature/a%20b%3F"
+
+
+def repo_pages(total: int):
+    """A handler serving `total` installation repositories, 100 to a page."""
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.url.path == "/installation/repositories"
+        start = (int(request.url.params["page"]) - 1) * 100
+        repos = [
+            {"id": i, "name": f"r{i}", "full_name": f"acme/r{i}", "owner": {"login": "acme"},
+             "default_branch": "main", "private": False}
+            for i in range(start, min(start + 100, total))
+        ]
+        return httpx.Response(200, json={"total_count": total, "repositories": repos})
+
+    return handler
+
+
+@pytest.mark.parametrize("total", [150, 200])
+async def test_installation_repos_up_to_the_page_cap_are_all_returned(monkeypatch, total):
+    monkeypatch.setattr("repolace_shared.github.client._MAX_PAGES", 2)
+
+    repos = await client_over(repo_pages(total)).list_installation_repos(1)
+
+    assert [r.id for r in repos] == list(range(total))
+
+
+async def test_installation_repos_past_the_page_cap_raise_instead_of_truncating(monkeypatch):
+    monkeypatch.setattr("repolace_shared.github.client._MAX_PAGES", 2)
+
+    with pytest.raises(RepoListTooLargeError, match="more than 200 repositories"):
+        await client_over(repo_pages(201)).list_installation_repos(1)

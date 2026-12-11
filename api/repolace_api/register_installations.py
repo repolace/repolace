@@ -17,7 +17,7 @@ import sys
 import httpx
 import structlog
 from repolace_shared.db.session import create_engine, create_session_factory
-from repolace_shared.github.client import GithubClient
+from repolace_shared.github.client import GithubClient, RepoListTooLargeError
 from repolace_shared.github.schemas import Installation
 from repolace_shared.logging import configure_logging
 from sqlalchemy.exc import SQLAlchemyError
@@ -72,7 +72,7 @@ async def register_installations(
                     await handle_suspended(installation, db)
                 else:
                     await sync_installation(installation.id, db, github, allowed_account_ids)
-        except (httpx.HTTPError, SQLAlchemyError) as exc:
+        except (httpx.HTTPError, RepoListTooLargeError, SQLAlchemyError) as exc:
             failed += 1
             log.error(
                 "register.installation.failed",

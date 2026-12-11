@@ -46,7 +46,7 @@ Copy each `*.env.example` to the same name without `.example`. They are gitignor
 | File | Service | Notes |
 |---|---|---|
 | `.env` | Processes on the host; compose interpolation | Also where `DOCKER_SOCKET` and `WORKSPACE_PARENT_DIR` go for compose |
-| `infra/api.env` | `api` | GitHub App values, `API_BASE_URL`, `UI_ALLOWED_HOSTS` |
+| `infra/api.env` | `api` | GitHub App values, `API_BASE_URL`, `UI_ALLOWED_HOSTS`, `DAILY_SPEND_CAP_USD` (default 10) |
 | `infra/worker.env` | `worker` | GitHub App id and key, provider keys, optional tuning |
 | `infra/site.env` | `site` | `SITE_ALLOWED_HOSTS`, `SITE_DATABASE_URL`, optional Turnstile keys |
 
@@ -133,6 +133,12 @@ The app host puts the API, task UI, task worker and the GitHub webhook on **thei
 6. Run `repolace-register-installations` on the host to fill the fresh database from the App's existing installations (the exact command is in infra/aws/README.md).
 7. Set the GitHub App's webhook URL to `<public_url>/github/webhook` and check that a delivery answers 200 (the App's Advanced page lists deliveries and can redeliver).
 8. Update the App's setup URL and callback URL, and the OAuth callback URL, to the app hostname.
+
+## Daily spending cap
+
+`DAILY_SPEND_CAP_USD` in the API's env file limits what the whole install can spend on model calls in 24 hours. It is 10 when unset; empty or `0` turns it off. A new task is refused (HTTP 503, shown on the new-task form) when the last 24 hours of product-task spend, plus $2.00 for it and what is left of $2.00 for each queued or running task, would exceed the cap. At 10 that is five tasks waiting at once with nothing yet spent, and a cap below 2 refuses every task. Each refusal logs `spend_cap.refused` with the figures.
+
+It is checked only when a task is enqueued through the API or UI: it does not stop a running task, and it does not see a raised `REPOLACE_TASK_MAX_USD` on the worker. A task stuck in `queued` keeps its $2.00 reserved. Set a budget alert with the model provider as well.
 
 ## Deployment checks
 

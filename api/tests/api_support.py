@@ -17,6 +17,7 @@ from fastapi import FastAPI
 from repolace_api.deps import ALL_ACCESS, get_github_client, require_viewer
 from repolace_api.routes.repos import router as repos_router
 from repolace_api.routes.tasks import router as tasks_router
+from repolace_api.spend_cap import daily_spend_cap
 from repolace_shared.db.models import GithubInstallation, RegisteredRepo, Task, TaskStatus
 from repolace_shared.github.client import BranchList
 from repolace_shared.github.schemas import Branch, Issue
@@ -128,6 +129,8 @@ def client_for(session_factory, github: FakeGithub) -> httpx.AsyncClient:
     app.dependency_overrides[get_github_client] = lambda: github
     # Access is tested in test_api_access_db.py; here every repository is visible.
     app.dependency_overrides[require_viewer] = lambda: ALL_ACCESS
+    # The daily spend cap is tested in test_api_spend_cap_db.py; elsewhere seeded queued rows must not trip it.
+    app.dependency_overrides[daily_spend_cap] = lambda: None
     return httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test")
 
 

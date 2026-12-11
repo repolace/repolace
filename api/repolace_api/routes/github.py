@@ -8,7 +8,7 @@ import structlog
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from repolace_shared.db.models import GithubInstallation
-from repolace_shared.github.client import GithubClient
+from repolace_shared.github.client import GithubClient, RepoListTooLargeError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from repolace_api.bodies import read_capped_body
@@ -124,3 +124,6 @@ async def _sync_installation(installation_id: int, db: AsyncSession, github: Git
     except httpx.RequestError as exc:
         log.error("github.api.unreachable", installation_id=installation_id, error=str(exc))
         raise HTTPException(status_code=502, detail="GitHub API unreachable") from exc
+    except RepoListTooLargeError as exc:
+        log.error("github.installation.too_many_repos", installation_id=installation_id, error=str(exc))
+        raise HTTPException(status_code=502, detail="installation has too many repositories to sync") from exc
