@@ -145,7 +145,7 @@ async def test_the_logo_is_the_wordmark_not_the_old_arrow_glyph():
         report = (await c.get("/benchmark/")).text
     assert '<a class="mark" href="/" aria-label="repolace home">repolace</a>' in home
     assert "M5 5h9a4 4 0 0 1 0 8H8" not in home + report  # the placeholder arrow path
-    assert '<span class="wm">repolace</span>' in report
+    assert '<a class="mark" href="/" aria-label="repolace home">repolace</a>' in report
 
 
 def test_logo_files_are_outlined_and_self_contained():

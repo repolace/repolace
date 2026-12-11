@@ -18,31 +18,19 @@
 <a class="skip" href="#main">Skip to the report</a>
 
 <header class="topbar">
-  <a class="mark" href="/" title="repolace home"><span class="wm">repolace</span> <span class="wm-sub">benchmark</span></a>
-  <nav aria-label="Sections">
-    <a href="#runs">Runs</a>
-    <a href="#why-wide">Why so wide</a>
-    <a href="#bug-map">Bug map</a>
-    <a href="#variants">Variants</a>
-    <a href="#budget">Budget</a>
-    <a href="#endings">Endings</a>
-    <a href="#power">Power</a>
-    <a href="#method">Method</a>
-    <a href="/pricing">Pricing</a>
-    <a href="/waitlist">Waitlist</a>
+  <a class="mark" href="/" aria-label="repolace home">repolace</a>
+  <nav class="topnav" aria-label="Primary">
+    <a href="/">Overview</a>
+    <a href="/benchmark/" aria-current="page">Benchmark</a>
+    <a href="/documentation/">Docs</a>
   </nav>
   <details class="menu">
-    <summary>Sections</summary>
-    <div class="panel">
-      <a href="#runs">Runs</a>
-      <a href="#why-wide">Why so wide</a>
-      <a href="#bug-map">Bug map</a>
-      <a href="#variants">Variants</a>
-      <a href="#budget">Budget</a>
-      <a href="#endings">Endings</a>
-      <a href="#power">Power</a>
-      <a href="#method">Method</a>
-      <a href="/">Home</a>
+    <summary>Menu</summary>
+    <div class="menu-list">
+      <a href="/">Overview</a>
+      <a href="/benchmark/" aria-current="page">Benchmark</a>
+      <a href="/documentation/">Docs</a>
+      <a href="/demo/">Demo</a>
       <a href="/pricing">Pricing</a>
       <a href="/waitlist">Join the waitlist</a>
     </div>
@@ -50,7 +38,18 @@
   <button class="iconbtn" id="theme" type="button" aria-label="Switch colour theme" title="Switch colour theme">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7Z"/></svg>
   </button>
+  <a class="signin" href="/sign-in">Sign in<span class="signin-more"> with GitHub</span></a>
 </header>
+<nav class="subnav" aria-label="Sections">
+  <a href="#runs">Runs</a>
+  <a href="#why-wide">Why so wide</a>
+  <a href="#bug-map">Bug map</a>
+  <a href="#variants">Variants</a>
+  <a href="#budget">Budget</a>
+  <a href="#endings">Endings</a>
+  <a href="#power">Power</a>
+  <a href="#method">Method</a>
+</nav>
 
 <main id="main">
   <a id="top"></a>
@@ -166,9 +165,16 @@
       <pre class="cmd" id="regen"></pre>
     </section>
 
-    <footer class="foot" id="foot"></footer>
+    <div class="colophon" id="foot"></div>
   </div>
 </main>
+
+<footer class="foot">
+  <div class="footrow">
+    <p>repolace is in early access. Python repositories only, for now. Open source under the MIT licence.</p>
+    <nav aria-label="Footer"><a href="/">Overview</a><a href="/benchmark/">Benchmark</a><a href="/documentation/">Docs</a><a href="/demo/">Demo</a><a href="/pricing">Pricing</a><a href="/waitlist">Waitlist</a><a href="/source">Source</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav>
+  </div>
+</footer>
 
 <div class="tip" id="tip" role="tooltip"></div>
 

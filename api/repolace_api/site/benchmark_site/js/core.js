@@ -170,7 +170,7 @@ export function initReveal() {
   nodes.forEach((n) => io.observe(n));
 }
 export function initNavSpy() {
-  const links = [...document.querySelectorAll(".topbar nav a")];
+  const links = [...document.querySelectorAll('.subnav a[href^="#"]')];
   const map = new Map(links.map((a) => [a.getAttribute("href").slice(1), a]));
   if (!("IntersectionObserver" in window)) return;
   const io = new IntersectionObserver((entries) => {

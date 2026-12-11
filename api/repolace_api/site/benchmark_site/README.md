@@ -12,6 +12,15 @@ no remote origin) and follows the official headline:
 - `js/core.js`: `el()` sets `style` through `style.cssText` (allowed) instead of `setAttribute("style")` (blocked);
   `js/budget.js`: the legend swatch is built with `el()`; `js/main.js`: the D3 credit line.
 - `index.html` and `js/main.js`: the top bar, the mobile menu and the footer link back to `/`, `/pricing`, `/waitlist`, `/privacy` and `/terms`.
+- The header and footer are the public site's (`templates/base.html`), not the report's own bar: the same markup is in
+  `index.html`, `../retrieval_site/index.html`, `../demo_site/index.html` and `SHELL` in `docs/tools/build_site.py`.
+  `style.css` holds a byte-identical copy of the `chrome:start` to `chrome:end` block of `../static/site.css`, which the
+  other three stylesheets get by `@import`. `api/tests/test_site_chrome.py` fails if any copy differs. The footer has
+  internal links only, because the retrieval page may load no `https://` URL.
+- The section links moved from the top bar to `<nav class="subnav">`, which is now the sticky element (height
+  `--nav-h`, so the run filter still sits under it); at 860px and narrower it scrolls sideways and does not stick.
+  `js/core.js`: `initNavSpy()` selects `.subnav a`. The page's own notes below the report are `<div class="colophon" id="foot">`,
+  filled by `js/main.js`; the old link line there is gone, since the shared footer has those links.
 - `js/hero.js`: the hero reads `runs["sweep-4"]`, and its note says the 35/54 figure is a hand-stated substitution used
   as the comparisons' baseline.
 - `js/vendor/d3.min.js` is **D3 7.8.5**, copied from CPython 3.15's `profiling/sampling/_vendor/d3/7.8.5/` (ISC licence),
