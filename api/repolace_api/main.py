@@ -68,5 +68,6 @@ mount_ui(app)
 @app.get("/healthz")
 def healthz() -> dict[str, str]:
     # The commit this image was built from (Dockerfile ARG GIT_SHA): deploy-app.sh proves the new version is
-    # the one answering, not the old container, by reading it here.
-    return {"status": "ok", "sha": os.environ.get("REPOLACE_GIT_SHA", "unknown")}
+    # the one answering, not the old container, by reading it here. `service` tells it apart from the public
+    # site, which is built from the same commit and once answered for this hostname.
+    return {"status": "ok", "service": "app", "sha": os.environ.get("REPOLACE_GIT_SHA", "unknown")}

@@ -206,7 +206,9 @@ def create_site_app(
     async def healthz() -> JSONResponse:
         # `sha` is the commit the image was built from (Dockerfile ARG GIT_SHA); deploy.sh compares it to
         # the sha it just deployed, locally and through the tunnel, so a stale container cannot pass.
-        return JSONResponse({"status": "ok", "sha": os.environ.get("REPOLACE_GIT_SHA", "unknown")})
+        # `service` is there because the app is built from the same commit: without it, a hostname routed to the
+        # wrong tunnel passes the other deploy's check.
+        return JSONResponse({"status": "ok", "service": "site", "sha": os.environ.get("REPOLACE_GIT_SHA", "unknown")})
 
     @app.get("/favicon.ico", include_in_schema=False)
     async def favicon_ico() -> FileResponse:
