@@ -407,12 +407,37 @@ dl.sum dt { color: var(--ink-2); }
 .est .basis { color: var(--ink-2); }
 
 /* repos */
-/* One panel with a divider between repositories. */
-.repolist { display: grid; grid-template-columns: minmax(0, 1fr); margin-bottom: 32px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-panel); }
-.repo { display: flex; align-items: center; gap: 12px 16px; flex-wrap: wrap; padding: 16px 20px; }
-.repolist > .repo { border-width: 0 0 1px; border-radius: 0; background: transparent; }
-.repolist > .repo:last-child { border-bottom: 0; }
-.repo .name { min-width: 0; overflow-wrap: anywhere; font: 600 14px/20px var(--mono); }
+/* Heading and search, then one card with a divider between repositories. */
+.repos { display: flex; flex-direction: column; gap: 24px; padding-top: 40px; }
+.repos-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; }
+.repos-head > div { min-width: 0; }
+.repos-head h1 { line-height: 1.55; }
+.repo-find { display: flex; flex-direction: column; gap: 6px; width: 280px; max-width: 100%; font-size: .875rem; }
+.repo-find input { width: 100%; }
+.repolist { overflow: hidden; }
+.repo { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; padding: 20px 24px; }
+.repo { border-top: 1px solid var(--border); }
+/* The first row shown has no line above it, also when a search has hidden the rows before it. */
+.repo:nth-child(1 of :not([hidden])) { border-top: 0; }
+.repo-find[hidden], .repo[hidden], .repolist[hidden], .repo-none[hidden] { display: none; }
+.repo-text { flex: 1 1 320px; min-width: 0; overflow-wrap: anywhere; }
+.repo-name { font-family: var(--mono); font-weight: 500; }
+.repo-sub { display: flex; flex-wrap: wrap; align-items: center; column-gap: 12px; color: var(--ink-2); font-size: .875rem; }
+.repo-sub > * { min-width: 0; }
+.repo-extra { display: inline-flex; align-items: center; gap: 4px; font: 400 12px/16px var(--mono); }
+.repo-all { color: var(--ink-2); }
+.repo-pill { padding: 3px 12px; border: 0; border-radius: var(--radius-pill); font-size: .875rem; font-weight: 500; white-space: nowrap; }
+.p-queued { color: var(--neutral); background: var(--neutral-bg); }
+.p-running { color: var(--run); background: var(--run-bg); }
+.p-pr_opened { color: var(--ok); background: var(--ok-bg); }
+.p-completed { color: var(--info); background: var(--info-bg); }
+.p-conflicting { color: var(--orange); background: var(--orange-bg); }
+.p-failed { color: var(--danger); background: var(--danger-bg); }
+.p-readonly { color: var(--neutral); background: var(--neutral-bg); font-weight: 400; }
+/* The filled button is 2px smaller than the outlined one, as drawn. */
+.repo .btn-primary { padding: 9px 15px; }
+.repo-none { padding: 20px 24px; color: var(--ink-2); }
+@media (max-width: 700px) { .repos { padding-top: 24px; } .repo-find { width: 100%; } .repo { padding: 16px; } }
 
 @media (max-width: 700px) {
   .tasks th:nth-child(2), .tasks td:nth-child(2), .tasks th:nth-child(6), .tasks td:nth-child(6) { display: none; }
@@ -421,7 +446,7 @@ dl.sum dt { color: var(--ink-2); }
 
 /* Windows high contrast: author colours are replaced, so anything that carried meaning by fill needs a border. */
 @media (forced-colors: active) {
-  .badge, .chip, .tag, .flag, .lbl, .branch { border: 1px solid CanvasText; }
+  .badge, .chip, .tag, .flag, .lbl, .branch, .repo-pill { border: 1px solid CanvasText; }
   .topnav a[aria-current="page"], .topbar .account[aria-current="page"], .menu-list a[aria-current="page"] { outline: 2px solid Highlight; outline-offset: -2px; }
   .strip .stage { border: 1px solid CanvasText; border-top-width: 3px; }
   .st-failed { border: 2px solid Mark !important; background: Canvas !important; }

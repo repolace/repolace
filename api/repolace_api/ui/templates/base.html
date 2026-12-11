@@ -43,11 +43,13 @@
     <button type="button" id="theme-toggle" class="btn themebtn" hidden>Theme: system</button>
     <a href="/ui/account" class="account"{% if section == "account" %} aria-current="page"{% endif %}>Account</a>
   </header>
+  {% block subbar %}
   <div class="subbar wrap">
     <nav aria-label="Breadcrumb"><ol class="crumbs">{% block crumbs %}{% endblock %}</ol></nav>
     <span class="spacer"></span>
     {% block action %}{% endblock %}
   </div>
+  {% endblock %}
   {# Live regions live here, outside every swapped region: only ui.js writes into them, and only on a real change. #}
   <div id="announcer" class="sr" role="status"></div>
   <p id="htmx-error" class="formerr wrap" role="alert" hidden></p>
