@@ -67,12 +67,12 @@
   <dl class="result">
     <dt>Stop reason</dt>
     <dd>{% if v.stop_reason %}<span class="mono">{{ v.stop_reason }}</span><span class="gloss">{{ stop_gloss.get(v.stop_reason, "") }}</span>
-      {% else %}<span class="mono">&mdash;</span><span class="gloss">{% if t.status.value == "failed" %}The agent never stopped on its own; the pipeline failed first.{% else %}The agent did not run.{% endif %}</span>{% endif %}</dd>
+      {% else %}<span class="mono">&mdash;</span><span class="gloss">{% if t.status.value == "failed" %}No stop reason was recorded; repolace itself failed.{% else %}The agent did not run.{% endif %}</span>{% endif %}</dd>
     <dt>Outcome</dt>
     <dd>{{ chip(oc, t.test_edit_approved_by, t.test_edit_approved_at) }}
       {% if t.score_reason %}<span class="gloss reason">{{ t.score_reason }}</span>
       {% elif t.is_benchmark %}<span class="gloss">The score sentence of a benchmark task is withheld here.</span>
-      {% elif oc is none %}<span class="gloss">{% if t.status.value == "failed" %}Not scored: repolace failed before an attempt was scored.{% else %}Not scored: the task was inadmissible.{% endif %}</span>{% endif %}</dd>
+      {% elif oc is none %}<span class="gloss">{% if t.status.value == "failed" %}Not scored: repolace itself failed, so no outcome was recorded.{% else %}Not scored: the task was inadmissible.{% endif %}</span>{% endif %}</dd>
     {% if oc == "passed_with_test_edit" %}
     <dt>Test edit</dt>
     <dd>{% if t.test_edit_justification %}<span class="reason">{{ t.test_edit_justification }}</span>{% else %}<span class="gloss">Justification not shown.</span>{% endif %}

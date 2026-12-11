@@ -347,6 +347,10 @@ class TestTaskDetail:
 
         assert pipeline_of(html)["Pull request"] == ("failed", "Failed", "GitError: fetch failed")
         assert "Failed in Pull request: GitError: fetch failed" in html
+        # These failures come after the agent finished and attempts were scored, so neither sentence of the
+        # result may say otherwise.
+        assert "Not scored: repolace itself failed, so no outcome was recorded." in html
+        assert "before an attempt was scored" not in html and "never stopped" not in html
         listing = (await page(db_session_factory, f"/ui/repos/{repo.id}/tasks")).text
         assert "Pull request: " in listing
 
@@ -470,7 +474,7 @@ class TestTaskDetail:
         assert "repolace itself broke" in html
         assert "<pre class=\"msg\">SandboxError: container exited 137\nstage: verify_baseline</pre>" in html
         assert "run aborted" in html
-        assert "The agent never stopped on its own" in html
+        assert "No stop reason was recorded; repolace itself failed." in html
         assert "None. Nothing was pushed." in html
         steps = pipeline_of(html)
         assert steps["Prepare"][:2] == ("failed", "Failed")
