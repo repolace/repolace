@@ -10,15 +10,16 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from repolace_api.routes.repos import TASK_COST_CAP_USD, running_costs
+from repolace_api.routes.tasks import AgentCalls, NowPassing
 from repolace_api.schemas import CostEstimate, TaskDetail, TaskListItem
 from repolace_api.ui.diffview import ParsedDiff, parse_diff
-from repolace_api.ui.format import duration, first_line
+from repolace_api.ui.format import STATUS_LABELS, elapsed, first_line, model_name
 from repolace_api.ui.pipeline import (
     HEARTBEAT_STALE_SECONDS,
     NODE_LABELS,
     STAGE_TO_NODE,
     Node,
-    build_strip,
+    build_pipeline,
     current_label,
     failed_node,
     failure_title,
@@ -30,15 +31,18 @@ UNSCORED = "unscored"
 OUTCOME_FILTERS = ("all", *(o.value for o in TaskOutcome), UNSCORED)
 #: The poll interval, spelled once so the templates and the label cannot disagree.
 POLL = "every 3s"
-#: The repositories page's wording for a repository's last task: (the pill, how the sentence ends).
-REPO_TASK_WORDS = {
-    TaskStatus.QUEUED: ("Queued", "waiting to start"),
-    TaskStatus.RUNNING: ("Running", "running now"),
-    TaskStatus.PR_OPENED: ("PR opened", "pull request opened"),
-    TaskStatus.COMPLETED: ("Completed", "finished without a pull request"),
-    TaskStatus.CONFLICTING: ("Conflicting", "stopped on a merge conflict"),
-    TaskStatus.FAILED: ("Failed", "failed"),
+#: How the repositories page's sentence about a repository's last task ends.
+_LAST_TASK_ENDING = {
+    TaskStatus.QUEUED: "waiting to start",
+    TaskStatus.RUNNING: "running now",
+    TaskStatus.PR_OPENED: "pull request opened",
+    TaskStatus.COMPLETED: "finished without a pull request",
+    TaskStatus.CONFLICTING: "stopped on a merge conflict",
+    TaskStatus.FAILED: "failed",
 }
+#: The repositories page's wording for that task: (the pill, how the sentence ends). The pill says what
+#: every status badge says.
+REPO_TASK_WORDS = {status: (STATUS_LABELS[status.value], ending) for status, ending in _LAST_TASK_ENDING.items()}
 
 
 @dataclass
@@ -103,32 +107,62 @@ async def build_rows(db: AsyncSession, items: list[TaskListItem]) -> list[RowVie
 
 
 @dataclass
+class TestsView:
+    """The Tests tile: the last scored attempt, never the baseline."""
+
+    passed: int
+    ran: int  # passed + failed
+    aborted: bool
+    not_loaded: int
+
+
+@dataclass
 class DetailView:
     detail: TaskDetail
     live: bool
     nodes: list[Node]
-    main_nodes: list[Node]
-    delivery_nodes: list[Node]
     failed: Node | None
     failure_title: str | None
     running_label: str | None
     diff: ParsedDiff | None
     diff_open: bool
+    files_changed: int | None
+    change_title: str
+    pushed_without_pr: bool
     ran_seconds: float | None
     ran: str
     cost: Decimal | None
     cost_is_so_far: bool
     cost_pct: float
+    agent_steps: int | None
+    tests: TestsView | None
+    now_passing: NowPassing
     heartbeat_stale_seconds: int | None
     stop_reason: str | None
 
 
-def build_detail(detail: TaskDetail, now: datetime | None = None) -> DetailView:
+def build_detail(
+    detail: TaskDetail,
+    calls: AgentCalls | None = None,
+    now_passing: NowPassing | None = None,
+    now: datetime | None = None,
+) -> DetailView:
     now = now or datetime.now(UTC)
+    calls = calls or AgentCalls()
     live = detail.status in LIVE_STATUSES
-    nodes = build_strip(detail, now)
-    failed = failed_node(nodes) if detail.status is TaskStatus.FAILED else None
     diff = parse_diff(detail.patch_diff) if detail.patch_diff else None
+    # The stored list is complete; the parsed diff can be cut short by the rendering cap.
+    paths = detail.changed_files or ([f.path for f in diff.files] if diff else [])
+    files_changed = len(paths) or None
+    if len(paths) == 1:
+        change_title = f"Change \N{MIDDLE DOT} {paths[0]}"
+    elif paths:
+        change_title = f"Change \N{MIDDLE DOT} {len(paths)} files"
+    else:
+        change_title = "Change"
+    model = " and ".join(dict.fromkeys(model_name(m) for m in calls.models)) or None
+    nodes = build_pipeline(detail, model, files_changed, now)
+    failed = failed_node(nodes) if detail.status is TaskStatus.FAILED else None
 
     ran_seconds = None
     if detail.started_at is not None:
@@ -141,6 +175,12 @@ def build_detail(detail: TaskDetail, now: datetime | None = None) -> DetailView:
     if cost is not None:
         pct = max(0.0, min(100.0, float(cost / TASK_COST_CAP_USD * 100)))
 
+    tests = None
+    scored = [r for r in detail.test_runs if r.attempt >= 1]
+    if scored:
+        last = scored[-1]
+        tests = TestsView(last.passed, last.passed + last.failed, last.error, last.collect_failures)
+
     stale = None
     if detail.status is TaskStatus.RUNNING and detail.heartbeat_at is not None:
         age = int((now - detail.heartbeat_at).total_seconds())
@@ -151,19 +191,23 @@ def build_detail(detail: TaskDetail, now: datetime | None = None) -> DetailView:
         detail=detail,
         live=live,
         nodes=nodes,
-        main_nodes=[n for n in nodes if n.key not in ("push", "pr")],
-        delivery_nodes=[n for n in nodes if n.key in ("push", "pr")],
         failed=failed,
         failure_title=failure_title(failed, detail.error_message) if detail.status is TaskStatus.FAILED else None,
         running_label=current_label(nodes),
         diff=diff,
         # A diff that was never pushed is collapsed: it is evidence, not the result.
         diff_open=detail.pr_url is not None,
+        files_changed=files_changed,
+        change_title=change_title,
+        pushed_without_pr=detail.pr_url is None and any(s.stage == "push" and s.status == "ok" for s in detail.stages),
         ran_seconds=ran_seconds,
-        ran=duration(ran_seconds) if ran_seconds is not None else "\N{EM DASH}",
+        ran=elapsed(ran_seconds),
         cost=cost,
-        cost_is_so_far=detail.cost_usd is None and cost is not None,
+        cost_is_so_far=live,
         cost_pct=pct,
+        agent_steps=None if detail.status is TaskStatus.QUEUED else calls.steps,
+        tests=tests,
+        now_passing=now_passing or NowPassing(),
         heartbeat_stale_seconds=stale,
         stop_reason=detail.agent_stop_reason,
     )

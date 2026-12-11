@@ -20,7 +20,7 @@
     var before = seen.get(id);
     seen.set(id, now);
     if (before === undefined || before === now || !announcer) return;
-    var status = el.getAttribute("data-task-status");
+    var status = el.getAttribute("data-task-status-label");
     var stage = el.getAttribute("data-task-stage");
     var text = "Task #" + el.getAttribute("data-issue") + " is now " + status;
     if (stage) text += ", stage " + stage;

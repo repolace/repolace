@@ -1,7 +1,7 @@
 {% from "_icons.html" import icon %}
 
-{# Status badge: a pill. Text is the enum value, never retyped. #}
-{% macro badge(status) %}<span class="badge b-{{ status }}">{{ icon(status) }}{{ status }}</span>{% endmacro %}
+{# Status badge: a pill. The class is the enum value; the text is its label (`format.STATUS_LABELS`). #}
+{% macro badge(status) %}<span class="badge b-{{ status }}">{{ icon(status) }}{{ status_labels[status] }}</span>{% endmacro %}
 
 {# Outcome chip: a different shape from the badge on purpose. `outcome` is the
    enum value or none (rendered "unscored", a label for NULL, not an enum member). #}
@@ -20,7 +20,7 @@
 
 {% macro task_row(row) %}
 {% set t = row.item %}
-<tr id="task-{{ t.id }}" data-task-id="{{ t.id }}" data-issue="{{ t.issue_number }}" data-task-status="{{ t.status.value }}" data-task-stage="{{ row.note if row.note_key == 'stage' else '' }}"{% if row.live %} class="is-live" hx-get="/ui/tasks/{{ t.id }}/row" hx-trigger="{{ poll }}" hx-swap="outerHTML"{% endif %}>
+<tr id="task-{{ t.id }}" data-task-id="{{ t.id }}" data-issue="{{ t.issue_number }}" data-task-status="{{ t.status.value }}" data-task-status-label="{{ status_labels[t.status.value] }}" data-task-stage="{{ row.note if row.note_key == 'stage' else '' }}"{% if row.live %} class="is-live" hx-get="/ui/tasks/{{ t.id }}/row" hx-trigger="{{ poll }}" hx-swap="outerHTML"{% endif %}>
   <td class="issue-cell"><span class="n">#{{ t.issue_number }}</span><a class="rowlink" id="link-{{ t.id }}" href="/ui/tasks/{{ t.id }}">{{ t.issue_title }}</a>{% if t.is_benchmark %} <span class="tag">benchmark</span>{% endif %}</td>
   <td><span class="branch">{{ icon("branch") }}{{ t.target_branch }}</span></td>
   <td><div class="stcell">{{ badge(t.status.value) }}{% if row.note %}<span class="note{{ ' err' if row.note_is_error }}"><span class="k">{{ row.note_key }}</span>{{ row.note }}</span>{% endif %}</div></td>
@@ -31,8 +31,9 @@
 </tr>
 {% endmacro %}
 
-{% macro strip_node(n) %}
-<li class="stage st-{{ n.state }}"><span class="nm">{{ icon({"pending": "circle-dashed", "running": "running", "ok": "circle-check", "failed": "circle-x", "skipped": "circle-slash"}[n.state]) }}{{ n.label }}</span><span class="sm"><b>{{ n.state }}</b> &middot; {% if n.state == "running" %}<span aria-hidden="true">{{ n.detail }}</span>{% else %}{{ n.detail }}{% endif %}</span></li>
+{# One step of the pipeline list. The state is always a word; colour only repeats it. #}
+{% macro pipeline_step(n) %}
+<li class="step-row st-{{ n.state }}"><span class="word">{{ n.word }}</span> &middot; <strong>{{ n.label }}</strong>{% if n.detail %}<div class="step-detail">{{ n.detail }}{% if n.elapsed %} &middot; <span class="mono" aria-hidden="true">{{ n.elapsed }}</span>{% endif %}</div>{% endif %}</li>
 {% endmacro %}
 
 {% macro estimate_panel(e) %}
@@ -51,21 +52,23 @@
 </div>
 {% endmacro %}
 
+{# The change as one card: no line numbers, one tinted row per added or removed line. A diff that was
+   pushed is shown; one that was not is folded away. `l.html` is escaped markup built by `diffview`. #}
 {% macro diff_block(d, open, pushed) %}
-<details class="diff" hx-disable{% if open %} open{% endif %}>
-  <summary><svg class="i chev" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 3.5l4.5 4.5L6 12.5"/></svg><span class="diff-title">Diff</span>{% if not pushed %}<span class="tag">not pushed</span>{% endif %}<span class="muted">{{ d.files|length }} file{{ "" if d.files|length == 1 else "s" }} changed</span><span class="stat"><span class="a">+{{ d.added }}</span><span class="d">&minus;{{ d.deleted }}</span></span></summary>
+{% if pushed %}<div class="diff" hx-disable>{% else %}<details class="diff" hx-disable{% if open %} open{% endif %}>
+  <summary><svg class="i chev" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 3.5l4.5 4.5L6 12.5"/></svg>Show the change that was not pushed <span class="stat"><span class="a">+{{ d.added }}</span> <span class="d">&minus;{{ d.deleted }}</span></span></summary>{% endif %}
   {% for f in d.files %}
-  <details class="file" open>
-    <summary><svg class="i chev" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 3.5l4.5 4.5L6 12.5"/></svg><span class="mono"><strong>{{ f.path }}</strong></span><span class="tag">{{ f.status }}</span><span class="stat"><span class="a">+{{ f.added }}</span><span class="d">&minus;{{ f.deleted }}</span></span></summary>
-    <div class="code" role="region" aria-label="Diff of {{ f.path }}" tabindex="0">
-      {% for l in f.lines %}
-      {% if l.kind == "hunk" or l.kind == "meta" %}<div class="dl {{ l.kind }}"><span class="g"></span><span class="g"></span><span class="t">{{ l.html }}</span></div>
-      {% else %}<div class="dl {{ l.kind }}"><span class="g">{{ l.old if l.old is not none else "" }}</span><span class="g">{{ l.new if l.new is not none else "" }}</span><span class="t"><span class="sg">{{ l.sign }}</span>{{ l.html }}</span></div>
-      {% endif %}
-      {% endfor %}
-    </div>
-  </details>
+  {% if d.files|length > 1 or f.status != "modified" %}<div class="filehead"><span class="path">{{ f.path }}</span><span class="tag">{{ f.status }}</span><span class="stat"><span class="a">+{{ f.added }}</span> <span class="d">&minus;{{ f.deleted }}</span></span></div>{% endif %}
+  <div class="code" role="region" aria-label="Diff of {{ f.path }}" tabindex="0"><div class="lines">
+    {% set hunks = namespace(n=0) %}
+    {% for l in f.lines %}
+    {% if l.kind == "hunk" %}{% set hunks.n = hunks.n + 1 %}{% if hunks.n > 1 %}<div class="dl hunk">{{ l.html }}</div>{% endif %}
+    {% elif l.kind == "meta" %}<div class="dl meta">{{ l.html }}</div>
+    {% else %}<div class="dl {{ l.kind }}"><span class="sg">{{ l.sign }} </span>{{ l.html }}</div>
+    {% endif %}
+    {% endfor %}
+  </div></div>
   {% endfor %}
   {% if d.truncated_lines %}<p class="diffnote">Diff truncated: {{ d.truncated_lines }} more line{{ "" if d.truncated_lines == 1 else "s" }} not shown.</p>{% endif %}
-</details>
+{% if pushed %}</div>{% else %}</details>{% endif %}
 {% endmacro %}

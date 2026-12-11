@@ -59,16 +59,18 @@ class TestLiveRegions:
         live = await get(db_session_factory, f"/ui/tasks/{task.id}/live")
         for html in (row, live):
             assert 'data-issue="12"' in html and 'data-task-status="running"' in html
-            assert 'data-task-stage="Edit"' in html
+            assert 'data-task-stage="Agent"' in html
+            assert 'data-task-status-label="Running"' in html
         assert "Task #" in UI_JS and "is now" in UI_JS
+        assert 'getAttribute("data-task-status-label")' in UI_JS
 
     async def test_the_ticking_elapsed_time_is_hidden_from_assistive_technology(self, db_session, db_session_factory):
         repo = await seed_repo(db_session)
         task = await seed_task(db_session, repo, status=TaskStatus.RUNNING, started_at=at(0))
         await seed_stage(db_session, task, "agent", "running", 0, None)
         live = await get(db_session_factory, f"/ui/tasks/{task.id}/live")
-        assert re.search(r'<b>running</b> &middot; <span aria-hidden="true">\d+:\d\d</span>', live)
-        assert re.search(r'running for <span class="mono" aria-hidden="true">', live)
+        assert re.search(r'&middot; <span class="mono" aria-hidden="true">\d+:\d\d</span>', live)  # the step
+        assert re.search(r'<dt>Time</dt><dd><span aria-hidden="true">', live)  # the tile
 
 
 class TestFocusAndPolling:
@@ -145,6 +147,10 @@ TEXT_PAIRS = [
     *(("--link-hover", bg) for bg in ("--page", "--surface", "--surface-2")),
     ("--ink-2", "--bar"),  # the header's links
     ("--surface", "--accent-ink"),  # a finished step number
+    ("--add-fg", "--add-bg"),  # the diff's added and removed lines
+    ("--del-fg", "--del-bg"),
+    ("--run", "--surface"),  # a running pipeline step
+    ("--ink", "--danger-bg"),  # the name of a failed step
 ]
 
 
@@ -170,12 +176,13 @@ class TestContrast:
 
 
 class TestNamesAndRoles:
-    async def test_the_delivery_group_is_a_list_item_wrapping_a_labelled_list(self, db_session, db_session_factory):
+    async def test_the_pipeline_is_an_ordered_list_in_a_labelled_section(self, db_session, db_session_factory):
         repo = await seed_repo(db_session)
         task = await seed_task(db_session, repo)
         html = await get(db_session_factory, f"/ui/tasks/{task.id}")
-        assert '<li class="tailgrp"><ol class="strip" aria-label="Delivery">' in html
-        assert 'li class="tailgrp" aria-label' not in html
+        section = re.search(r'<section class="block" aria-labelledby="plh">.*?</section>', html, flags=re.DOTALL).group(0)
+        assert '<h2 id="plh">Pipeline</h2>' in section
+        assert '<ol class="card pipeline">' in section and section.count("<li ") == 5
 
     async def test_no_pr_is_a_hidden_dash_plus_screen_reader_text_not_an_aria_label_on_a_span(
         self, db_session, db_session_factory
