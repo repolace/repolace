@@ -16,14 +16,16 @@ repolace runs model-written code, so the parts worth attacking are the boundarie
 
 - the verify sandbox (`verify/`): escapes, network access, writes outside the export;
 - how repository content and issue or comment text reach a model (`agents/`, `pipeline/`);
-- the public site (`api/repolace_api/site/`), the only process meant to be reachable from the internet;
+- the public site (`api/repolace_api/site/`);
+- the API and task UI on the app host (https://app-repolace.rounakkumarsingh.com): sign-in and per-repository access;
 - secrets handling (provider keys and the GitHub App key).
 
 The design of each boundary is described in [docs/security.md](docs/security.md).
 
 ## Known limits
 
-The private API and task UI (`/ui`, `/repos`, `/tasks`) are for localhost or a private tunnel only and have
-no general authentication yet; do not expose them to the internet. This is documented, not a vulnerability
-to report. A bypass of the public/private separation, or a way to reach those routes through the public
-site, is in scope.
+The API and task UI (`/ui`, `/repos`, `/tasks`) require GitHub sign-in. A security review was done before they were
+made public ([PR #79](https://github.com/repolace/repolace/pull/79)). The limits listed in
+[docs/security.md](docs/security.md#what-is-not-protected) are documented, not vulnerabilities to report. A way around
+sign-in or per-repository access, a bypass of the public/private separation, or a way to reach those routes through the
+public site, is in scope.

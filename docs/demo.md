@@ -14,7 +14,8 @@ A real example of repolace working end to end, small enough to read in a few min
 3. The repository was registered with the local app through the GitHub App installation, and a worker was started.
 4. One task was started from the task page. This first run is the one the replay and the pull request above come from: nothing was re-run or chosen from several tries.
 5. The run's database rows were exported with `docs/tools/export_demo.py` into the page's data file. The export keeps counts, the diff and timings, and leaves out host paths, container names, error text, logins and test names.
-6. The same issue was run a second time, for a screen recording of the app that the page showed at first and that the screenshot video has since replaced. That second run passed too, but cost $0.83 over 25 model calls against $0.29 over 15, so the model's behaviour varies between runs. Its pull request was closed with a comment afterwards so the issue has one open pull request, and there was no third run.
+6. The same issue was run a second time, for a screen recording of the app that the page showed at first and that the screenshot video has since replaced. That second run passed too, but cost $0.83 over 25 model calls against $0.29 over 15, so the model's behaviour varies between runs. Its pull request was closed with a comment afterwards so that the issue had one open pull request, and no third run was made for the demo.
+7. Later, on 2026-12-11, the first task on the hosted app ran the same issue again and opened [pull request 4](https://github.com/repolace/demo-config-parser/pull/4). It is not part of the replay or the video.
 
 ## What it shows, and what it does not
 

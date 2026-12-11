@@ -6,7 +6,7 @@ This page is for running repolace's services: what each compose service is, whic
 
 Be clear about this before relying on any of it.
 
-- The Celery worker has run five real tasks end to end, each opening a pull request: three on a private smoke-test repository and the two runs of the [demo](demo.md) on the public demo repository. That is the extent of real worker use.
+- The Celery worker has run five real tasks end to end, each opening a pull request: three on a private smoke-test repository and the two runs of the [demo](demo.md) on the public demo repository. One more task has run end to end on [the app host](#the-app-host-public-api-and-ui) (2026-12-11), opening a pull request on the demo repository. That is the extent of real worker use.
 - Every benchmark sweep used the `repolace-run-task` CLI path, not the worker. All but one passed `--no-pr`; the one that did not (`sweep-pr-1`) opened 11 pull requests for its 11 passes.
 - The [deployment checks](#deployment-checks) below were run once, on one machine, on 2026-11-14.
 - The public site runs on the AWS deployment (CDK stack, deploy script, workflow). A push to `main` was built, deployed and verified by commit sha on `/healthz`. A nightly backup was restored into a scratch database on 2026-11-14 and the instance was rebooted once the same day (both below). Not yet tested: a restore with rows in the table, a rollback under a real failure.
@@ -104,7 +104,7 @@ The public site is a separate process (`repolace_api.site.main:app`, port 8100) 
 - **One small VM.** A CDK stack creates one arm64 instance, a container registry, an encrypted backup bucket, and the roles the pipeline uses. Postgres and Docker volumes live on a separate retained, snapshotted data volume. The security group has no inbound rule, access is through AWS Systems Manager only, and the instance requires IMDSv2.
 - **Three compose services on the VM** (`infra/aws/compose.site.yml`): `site`, its own `site-db` Postgres, and a Cloudflare Tunnel connector. Nothing is published on a host port. The tunnel is outbound only.
 - **Deploys through GitHub Actions** (`.github/workflows/deploy-site.yml`). Every job is gated by the repository variable `SITE_DEPLOY_ENABLED`, so merging the workflow does nothing until you set it. A push to `main` that touches the site builds an arm64 image and pushes it, tagged with the full commit sha. The deploy job runs in a `production` environment, which you configure in GitHub to restrict deployments to `main` (and, if you want, to require a reviewer; that setting lives in GitHub, not in this repository), and runs `deploy.sh <sha>` on the VM through Systems Manager.
-- **The version is proven, not assumed.** The image bakes in its commit sha, and `/healthz` returns it. `deploy.sh` requires the new sha on both localhost and the public URL, retrying for about two minutes. On any failure it rolls back to the previous image tag and exits non-zero.
+- **The version is proven, not assumed.** The image bakes in its commit sha, and `/healthz` returns it along with the service name (`site`, or `app` on the app host). `deploy.sh` requires the new sha and `site` on both localhost and the public URL, retrying for about two minutes. On any failure it rolls back to the previous image tag and exits non-zero.
 - **No long-lived cloud keys.** The workflow assumes two narrowly scoped roles through GitHub's OIDC identity.
 - **Backups.** A systemd timer streams `pg_dump` to the versioned, encrypted bucket nightly with a 30-day expiry, and uploads only a dump that `pg_restore -l` lists cleanly.
 - **Secrets** are created by hand in the cloud secret store and rendered to files on the VM at deploy. The repository references them by name in the infrastructure code and never holds a value.
@@ -121,7 +121,13 @@ The tunnel stays locally managed, and the API and UI are never routed through it
 
 The app host puts the API, task UI, task worker and the GitHub webhook on **their own VM**, behind **their own Cloudflare Tunnel** on a **separate public hostname** from the site (`RepolaceAppStack`, `infra/aws/compose.app.yml`, `deploy-app.sh`, `.github/workflows/deploy-app.yml`). The site hostname still never serves the API or UI, and its hostname is never in the app's `UI_ALLOWED_HOSTS`. Sign-in with GitHub is required on every repo and task route.
 
-**Status: written and tested, not deployed.** Nothing here has run on a real instance, and the public surface has not been reviewed in production. A security review of it is in progress; its findings will be linked here when it is done (REVIEW LINK: pending). Known limits stay: rate limits are in memory and per process, a session cannot be revoked server-side within its 8 hours, and error text path scrubbing is a regex. The full list is under "Known limits" in [infra/aws/README.md](../infra/aws/README.md).
+**Status: live at https://app-repolace.rounakkumarsingh.com since 2026-12-11.** The first successful deploy was that day. Sign-in, `repolace-register-installations` and a first task end to end were exercised there; the task opened a real pull request ([#4 on the demo repository](https://github.com/repolace/demo-config-parser/pull/4)) in about 4.5 minutes. A security review was done before the app was exposed; the hardening from it is [PR #79](https://github.com/repolace/repolace/pull/79). Known limits stay: rate limits are in memory and per process, a session cannot be revoked server-side within its 8 hours, and error text path scrubbing is a regex. The full list is under "Known limits" in [infra/aws/README.md](../infra/aws/README.md).
+
+Still open:
+
+- Not yet confirmed or tested: a genuine GitHub webhook delivery, a reboot of the app host, a backup restore.
+- Not yet set up: Cloudflare rate-limit rules, HSTS.
+- Not yet built: a per-user disable flag, replay protection for webhook deliveries, and a fix for a duplicate-task race (two simultaneous requests can both pass the "already queued or running" check).
 
 **First deploy checklist.** Do these in order; each is explained in [infra/aws/README.md](../infra/aws/README.md).
 
@@ -129,7 +135,7 @@ The app host puts the API, task UI, task worker and the GitHub webhook on **thei
 2. Create the GitHub environment `production-app` with required reviewers. GitHub creates a missing environment with no protection.
 3. Set the repository variable `APP_DEPLOY_ENABLED`. Until you do, every job in `deploy-app.yml` is skipped.
 4. Run `cdk deploy RepolaceAppStack` with the context `public_url` (`https://host`, no path), `app_ami_id` (a pinned Ubuntu 24.04 amd64 AMI) and `app_bootstrap_ref` (a commit sha, not `main`).
-5. Run the `deploy-app` workflow for the first time and approve the `production-app` deployment. It proves the build sha on `/healthz` locally and through the public URL, and rolls back on failure.
+5. Run the `deploy-app` workflow for the first time and approve the `production-app` deployment. It proves the build sha and the service name `app` on `/healthz` locally and through the public URL, and rolls back on failure.
 6. Run `repolace-register-installations` on the host to fill the fresh database from the App's existing installations (the exact command is in infra/aws/README.md).
 7. Set the GitHub App's webhook URL to `<public_url>/github/webhook` and check that a delivery answers 200 (the App's Advanced page lists deliveries and can redeliver).
 8. Update the App's setup URL and callback URL, and the OAuth callback URL, to the app hostname.
