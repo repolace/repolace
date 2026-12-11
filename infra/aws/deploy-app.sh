@@ -98,8 +98,15 @@ fi
 # --- 3. Render secrets (never printed) ------------------------------------------------------------------------
 fetch_secret() {  # fetch_secret <secret-id> <destination file> <owner:group> <mode>   (validated before it is moved in)
   local tmp="$2.tmp"
+  # Through a pipe on purpose: the AWS CLI here is a snap, and under SSM its output is silently lost (exit 0, empty
+  # file) when stdout is redirected straight to a file.
   aws secretsmanager get-secret-value --region "${AWS_REGION}" --secret-id "$1" \
-    --query SecretString --output text > "${tmp}"
+    --query SecretString --output text | cat > "${tmp}"
+  if ! grep -q '[^[:space:]]' "${tmp}"; then
+    log "$1 came back empty"
+    rm -f "${tmp}"
+    exit 1
+  fi
   chown "$3" "${tmp}"
   chmod "$4" "${tmp}"
 }
