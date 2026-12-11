@@ -4,7 +4,7 @@ From a GitHub issue to your first pull request in four steps.
 
 ## 1. Install the GitHub App
 
-Install the repolace GitHub App and choose which repositories it can see. Then sign in with GitHub: they appear under **Repositories**. If you were already signed in, sign in again so your access is read afresh.
+repolace is in early access (<a href="/waitlist">join the waitlist</a>). Install the repolace GitHub App and choose which repositories it can see. Then sign in with GitHub: they appear under **Repositories**. If you were already signed in, sign in again so your access is read afresh.
 
 ## 2. Pick an issue
 

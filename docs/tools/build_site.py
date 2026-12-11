@@ -27,6 +27,8 @@ ROOT = Path(__file__).resolve().parents[2]
 DOCS = ROOT / "docs"
 OUT = ROOT / "api" / "repolace_api" / "site" / "docs_site"
 BASE = "/documentation"
+#: Pages of the public site itself that a published doc may link to.
+SITE_PAGES = {"/waitlist"}
 
 #: (source file under docs/, directory slug under /documentation/, sidebar label). The first is the index:
 #: the guide for someone using repolace. getting-started.md is the setup guide for someone running the code.
@@ -84,7 +86,7 @@ def _url(slug: str) -> str:
 
 def _resolve(source: Path, href: str, pages: dict[Path, str]) -> str | None:
     """The site URL for a relative link in `source`, or None when the target is not published."""
-    if re.match(r"^(?:[a-z][a-z0-9+.-]*:|//)", href, re.IGNORECASE) or href.startswith("#"):
+    if re.match(r"^(?:[a-z][a-z0-9+.-]*:|//)", href, re.IGNORECASE) or href.startswith("#") or href in SITE_PAGES:
         return href
     path, _, fragment = href.partition("#")
     target = (source.parent / path).resolve()

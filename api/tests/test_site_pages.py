@@ -182,6 +182,15 @@ def test_benchmark_summary_figures_are_the_recorded_ones_on_the_rows_they_belong
     for needed in ("11 of 18 (61%)", "39 to 83%", "$0.64 mean per task", "$1.04 per pass", "median 896 s"):
         assert needed in recorded, needed
 
+    # The note quotes the first retrieval grid, the one the report below it draws.
+    grid = json.loads((ROOT / "BENCHMARK" / "data" / "retrieval.json").read_text())["tables"]
+    cells = {row[0]: row[-1] for row in grid["By embedding strategy (all repositories pooled)"]["rows"]}
+    gains = [float(m.group(1)) for row in grid["Reading the grid"]["rows"] if (m := re.match(r"\+([\d.]+) pp", row[2]))]
+    retrieval = _text(html[html.index('id="note-retrieval"') : html.index('id="note-stops"')])
+    assert f"gained {max(gains)} points of chunk MRR over a {cells['truncate / truncate']} baseline" in retrieval
+    later = json.loads((Path(content.DATA_FILE).parents[1] / "retrieval_site" / "data" / "retrieval.json").read_text())
+    assert later["switch_rule"]["any_met"] is False and "same verdict" in retrieval
+
     stops = html[html.index('id="note-stops"') :]
     assert f"{results['stop_reason']['step_cap_share']:.0f}% of the 54 tasks" in stops and "lost rows re-run" in stops
     # The bars are drawn from the same three results, as SVG attributes.

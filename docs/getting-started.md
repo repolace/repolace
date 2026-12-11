@@ -1,4 +1,4 @@
-# Getting started
+# Developer setup
 
 After this guide you will have the API and task UI running locally, a worker ready to run tasks, and know how to run a task, run the tests and read the result. Allow an hour for the first pass, mostly the GitHub App and the first image build.
 

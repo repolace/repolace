@@ -98,7 +98,7 @@ The repository is a uv workspace of nine packages.
 
 Start at [docs/README.md](docs/README.md). The main pages:
 
-- [Getting started](docs/getting-started.md): install, configure, run a task, run the tests
+- [Developer setup](docs/getting-started.md): install, configure, run a task, run the tests
 - [Architecture](docs/architecture.md): packages, task flow, retrieval, agent, gateway, sandbox
 - [Benchmark](docs/benchmark.md): what is measured, how to reproduce it, the numbers
 - [Security](docs/security.md): the sandbox, the oracle rule, what is not protected
