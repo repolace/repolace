@@ -31,6 +31,15 @@ UNSCORED = "unscored"
 OUTCOME_FILTERS = ("all", *(o.value for o in TaskOutcome), UNSCORED)
 #: The poll interval, spelled once so the templates and the label cannot disagree.
 POLL = "every 3s"
+#: The repositories page's wording for a repository's last task: (the pill, how the sentence ends).
+REPO_TASK_WORDS = {
+    TaskStatus.QUEUED: ("Queued", "waiting to start"),
+    TaskStatus.RUNNING: ("Running", "running now"),
+    TaskStatus.PR_OPENED: ("PR opened", "pull request opened"),
+    TaskStatus.COMPLETED: ("Completed", "finished without a pull request"),
+    TaskStatus.CONFLICTING: ("Conflicting", "stopped on a merge conflict"),
+    TaskStatus.FAILED: ("Failed", "failed"),
+}
 
 
 @dataclass

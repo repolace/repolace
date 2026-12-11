@@ -2,30 +2,56 @@
 {% from "_icons.html" import icon %}
 {% block title %}Repositories | repolace{% endblock %}
 {% block section %}repos{% endblock %}
-{% block crumbs %}<li aria-current="page">Repositories</li>{% endblock %}
+{# The design has no breadcrumb row here: the heading says where you are, and the page has no single action. #}
+{% block subbar %}{% endblock %}
 {% block content %}
-<div class="pagehead"><h1>Repositories</h1><span class="muted">{{ repos|length }} registered</span></div>
-{% if repos %}
-<ul class="repolist" aria-label="Registered repositories">
-  {% for r in repos %}
-  <li class="panel repo">
-    <a class="name" href="/ui/repos/{{ r.id }}/tasks">{{ r.full_name }}</a>
-    {% if r.private %}<span class="tag">private</span>{% endif %}
-    <span class="branch">{{ icon("branch") }}{{ r.default_branch }}</span>
-    <span class="spacer"></span>
-    <a class="btn" href="/ui/repos/{{ r.id }}/tasks">Tasks</a>
-    {% if r.id in startable %}
-    <a class="btn btn-primary" href="/ui/repos/{{ r.id }}/tasks/new">{{ icon("plus") }}New task</a>
-    {% else %}
-    <span class="tag" title="Starting a task needs push access to this repository on GitHub">read only</span>
+<div class="repos">
+  <div class="repos-head">
+    <div>
+      <h1>Repositories</h1>
+      <p class="muted">{{ repos|length }} connected through your GitHub App</p>
+    </div>
+    {% if repos %}
+    {# Hidden until ui.js runs: without it the box would filter nothing. #}
+    <label class="repo-find" hidden>Find a repository<input type="search" id="repo-search" autocomplete="off" spellcheck="false" aria-controls="repo-list"></label>
     {% endif %}
-  </li>
-  {% endfor %}
-</ul>
-{% else %}
-<div class="panel empty">
-  <p>No repositories yet.</p>
-  <p class="muted">Install the GitHub App on a repository and it appears here. You see the repositories your GitHub account could access through the App when you signed in; after installing the App or being given access, <a href="/auth/github/login?next=/ui/repos">refresh your access</a>.</p>
+  </div>
+  {% if repos %}
+  <ul class="card repolist" id="repo-list" aria-label="Registered repositories">
+    {% for r in repos %}
+    {% set last = last_tasks.get(r.id) %}
+    {% set can_start = r.id in startable %}
+    <li class="repo" data-repo-name="{{ r.full_name }}">
+      <div class="repo-text">
+        <a class="repo-name" href="/ui/repos/{{ r.id }}/tasks">{{ r.full_name }}</a>
+        <div class="repo-sub">
+          {% if not can_start %}
+          <span>You need push access to start a task</span>
+          {% elif last %}
+          <span>Last task: issue #{{ last.issue_number }}, {{ words[last.status][1] }}</span>
+          {% else %}
+          <span>No tasks yet</span>
+          {% endif %}
+          <span class="repo-extra">{{ icon("branch") }}<span class="sr">Default branch </span>{{ r.default_branch }}</span>
+          {% if r.private %}<span class="tag">private</span>{% endif %}
+          <a class="repo-all" href="/ui/repos/{{ r.id }}/tasks">All tasks<span class="sr"> for {{ r.full_name }}</span></a>
+        </div>
+      </div>
+      {% if last %}<span class="repo-pill p-{{ last.status.value }}"><span class="sr">Last task: </span>{{ words[last.status][0] }}</span>{% endif %}
+      {% if can_start %}
+      <a class="btn{{ ' btn-primary' if last }}" href="/ui/repos/{{ r.id }}/tasks/new">New task<span class="sr"> in {{ r.full_name }}</span></a>
+      {% else %}
+      <span class="repo-pill p-readonly">Read only</span>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  <p class="card repo-none" id="repo-none" hidden>No repository matches that search.</p>
+  {% else %}
+  <div class="card empty">
+    <p>No repositories yet.</p>
+    <p class="muted">Install the GitHub App on a repository and it appears here. You see the repositories your GitHub account could access through the App when you signed in; after installing the App or being given access, <a href="/auth/github/login?next=/ui/repos">refresh your access</a>.</p>
+  </div>
+  {% endif %}
 </div>
-{% endif %}
 {% endblock %}
