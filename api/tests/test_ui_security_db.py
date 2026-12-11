@@ -105,7 +105,7 @@ class TestStatic:
         css = await get(db_session_factory, "/ui/static/app.css")
         js = await get(db_session_factory, "/ui/static/vendor/htmx.min.js")
         theme = await get(db_session_factory, "/ui/static/theme.js")
-        font = await get(db_session_factory, "/ui/static/fonts/ibm-plex-mono-latin-500.woff2")
+        font = await get(db_session_factory, "/ui/static/fonts/geist-mono-latin-wght-normal.woff2")
         licence = await get(db_session_factory, "/ui/static/fonts/OFL.txt")
 
         assert css.status_code == js.status_code == theme.status_code == font.status_code == 200
@@ -122,10 +122,9 @@ class TestStatic:
         assert digest in readme
         assert "htmx.org@2.0.4" in readme
 
-    async def test_the_six_font_files_the_stylesheet_needs_exist(self):
-        for family in ("sans", "mono"):
-            for weight in (400, 500, 600):
-                assert (STATIC_DIR / "fonts" / f"ibm-plex-{family}-latin-{weight}.woff2").stat().st_size > 5000
+    async def test_the_three_font_files_the_stylesheet_needs_exist(self):
+        for name in ("fraunces-latin-opsz", "geist-latin-wght", "geist-mono-latin-wght"):
+            assert (STATIC_DIR / "fonts" / f"{name}-normal.woff2").stat().st_size > 5000
 
     async def test_a_path_outside_the_static_directory_is_not_served(self, db_session_factory):
         assert (await get(db_session_factory, "/ui/static/../router.py")).status_code == 404

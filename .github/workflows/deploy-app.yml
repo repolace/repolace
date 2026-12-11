@@ -45,13 +45,37 @@ jobs:
   test:
     if: vars.APP_DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: repolace
+          POSTGRES_PASSWORD: repolace
+          POSTGRES_DB: repolace
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U repolace" --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
       - run: uv sync --frozen --package repolace-api
       - run: uv run ruff check .
-      # Database and Docker tests need services this runner does not start; they run locally before a merge.
+      # Docker tests need a rootless daemon this runner does not start; they run locally before a merge.
       - run: uv run --frozen pytest api/tests -m "not db and not docker" -q
+      # The signed-in UI's tests are nearly all database tests. REQUIRED turns a missing database into a failure
+      # rather than a skip. The Redis and broker URLs only have to parse: no test here connects to them.
+      - run: uv run --frozen pytest api/tests -m "db and not docker" -q
+        env:
+          DATABASE_URL: postgresql+asyncpg://repolace:repolace@localhost:5432/repolace
+          REDIS_URL: redis://localhost:6379/0
+          CELERY_BROKER_URL: amqp://guest:guest@localhost:5672//
+          REPOLACE_TEST_DB_REQUIRED: "1"
+          # One test builds the API's settings, which require these. Dummies: nothing here talks to GitHub.
+          GITHUB_APP_ID: "1"
+          GITHUB_APP_SLUG: ci-dummy
+          GITHUB_APP_PRIVATE_KEY_BASE64: Y2ktZHVtbXk=
+          GITHUB_APP_WEBHOOK_SECRET: ci-dummy-webhook-secret
       - run: uv run --frozen pytest infra/aws/tests/test_aws_app_host_files.py -q
 
   build:

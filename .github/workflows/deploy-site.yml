@@ -16,6 +16,10 @@ on:
     branches: [main]
     paths:
       - "api/repolace_api/site/**"
+      # The site imports these from outside its own directory.
+      - "api/repolace_api/__init__.py"
+      - "api/repolace_api/config.py"
+      - "api/repolace_api/ratelimit.py"
       - "shared/**"
       - "api/Dockerfile"
       - "api/pyproject.toml"

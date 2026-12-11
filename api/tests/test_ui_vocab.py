@@ -107,7 +107,9 @@ class TestTokens:
         root = re.search(r"^:root \{(.*?)\n\}", CSS, flags=re.DOTALL | re.MULTILINE).group(1)
         manual = re.search(r':root\[data-theme="dark"\] \{(.*?)\n\}', CSS, flags=re.DOTALL).group(1)
         auto = re.search(r"prefers-color-scheme: dark\) \{\s*:root:not\(\[data-theme=\"light\"\]\) \{(.*?)\n  \}", CSS, flags=re.DOTALL)
-        colour = {n for n in names(root) if not n.startswith(("--sans", "--mono", "--space", "--radius"))} - {"color-scheme", "--btn-fg"}
+        # The public site's shared tokens that no theme redefines (test_site_design.py holds them equal).
+        unthemed = {"--muted", "--serif", "--sans", "--mono", "--gutter", "--ease"}
+        colour = {n for n in names(root) if not n.startswith(("--space", "--radius"))} - unthemed
         assert names(manual) == colour
         assert names(auto.group(1)) == colour
 
