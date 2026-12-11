@@ -15,7 +15,7 @@ from starlette.responses import PlainTextResponse, RedirectResponse
 from starlette.staticfiles import StaticFiles
 
 from repolace_api.config import UiSettings
-from repolace_api.ui.router import error_page, redirect_root, router
+from repolace_api.ui.router import env, error_page, redirect_root, router
 from repolace_api.ui.security import SECURITY_HEADERS, UiSecurityMiddleware, is_ui_path, parse_allowed_hosts
 
 STATIC_DIR = Path(__file__).parent / "static"
@@ -57,8 +57,12 @@ def mount_ui(app: FastAPI, allowed_hosts: str | list[str] | None = None) -> None
     """Wire the pages, static files, host allowlist, headers and HTML error pages into `app`.
 
     `allowed_hosts` defaults to the `UI_ALLOWED_HOSTS` setting (localhost only if unset).
+    The header and footer link to the website at `UI_SITE_URL`; the template environment is
+    module-wide, so the last app mounted decides it.
     """
-    hosts = parse_allowed_hosts(allowed_hosts if allowed_hosts is not None else UiSettings().ui_allowed_hosts)
+    settings = UiSettings()
+    env.globals["site_url"] = settings.ui_site_url
+    hosts = parse_allowed_hosts(allowed_hosts if allowed_hosts is not None else settings.ui_allowed_hosts)
     app.state.ui_allowed_hosts = hosts
     app.include_router(router)
     app.mount("/ui/static", UiStaticFiles(directory=STATIC_DIR), name="ui-static")

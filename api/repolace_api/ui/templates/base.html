@@ -18,21 +18,46 @@
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
+  {# The website's header (site/templates/base.html). Its CSS is the chrome block in app.css, a copy of site.css's. #}
+  {# A page names its header link here ("repos" or "account"); the error page names none. #}
+  {% set section %}{% block section %}{% endblock %}{% endset %}
+  {% set links %}
+    <a href="/ui/repos"{% if section == "repos" %} aria-current="page"{% endif %}>Repositories</a>
+    <a href="{{ site_url }}/benchmark/">Benchmark</a>
+    <a href="{{ site_url }}/documentation/">Docs</a>
+    <a href="/ui/account"{% if section == "account" %} aria-current="page"{% endif %}>Account</a>
+  {% endset %}
   <header class="topbar">
-    <div class="wrap">
-      <a class="brand" href="/ui/repos">{{ icon("logo") }}repolace</a>
-      <nav aria-label="Breadcrumb"><ol class="crumbs">{% block crumbs %}{% endblock %}</ol></nav>
-      <span class="spacer"></span>
-      <a class="btn btn-ghost" href="/ui/account">Account</a>
-      <button type="button" id="theme-toggle" class="btn themebtn" hidden>Theme: system</button>
-      {% block action %}{% endblock %}
-    </div>
+    <a class="mark" href="/ui/repos" aria-label="repolace home">repolace</a>
+    <nav class="topnav" aria-label="Primary">
+      {{ links }}
+    </nav>
+    <details class="menu">
+      <summary>Menu</summary>
+      <div class="menu-list">
+        {{ links }}
+        <a href="{{ site_url }}/demo/">Demo</a>
+        <a href="{{ site_url }}/pricing">Pricing</a>
+      </div>
+    </details>
+    <button type="button" id="theme-toggle" class="btn themebtn" hidden>Theme: system</button>
   </header>
+  <div class="subbar wrap">
+    <nav aria-label="Breadcrumb"><ol class="crumbs">{% block crumbs %}{% endblock %}</ol></nav>
+    <span class="spacer"></span>
+    {% block action %}{% endblock %}
+  </div>
   {# Live regions live here, outside every swapped region: only ui.js writes into them, and only on a real change. #}
   <div id="announcer" class="sr" role="status"></div>
   <p id="htmx-error" class="formerr wrap" role="alert" hidden></p>
   <main id="main" class="wrap">
 {% block content %}{% endblock %}
   </main>
+  <footer class="foot">
+    <div class="footrow">
+      <p>repolace is in early access. Python repositories only, for now. Open source under the <a href="{{ source_url }}/blob/main/LICENSE">MIT licence</a>.</p>
+      <nav aria-label="Footer"><a href="{{ site_url }}/">Overview</a><a href="{{ site_url }}/benchmark/">Benchmark</a><a href="{{ site_url }}/documentation/">Docs</a><a href="{{ site_url }}/demo/">Demo</a><a href="{{ site_url }}/pricing">Pricing</a><a href="{{ site_url }}/waitlist">Waitlist</a><a href="{{ source_url }}">Source</a><a href="{{ site_url }}/privacy">Privacy</a><a href="{{ site_url }}/terms">Terms</a></nav>
+    </div>
+  </footer>
 </body>
 </html>

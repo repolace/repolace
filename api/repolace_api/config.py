@@ -19,6 +19,18 @@ def _check_secret_length(value: str | None, name: str) -> str | None:
     return value
 
 
+def _check_origin(value: str, name: str) -> str:
+    """`http(s)://host[:port]`, with a trailing slash dropped; anything else raises. `value` is already stripped."""
+    problem = f"{name} must be an http(s) origin, such as https://example.com"
+    if any(c in "\\?#@" or c.isspace() or not c.isprintable() for c in value):
+        raise ValueError(problem)
+    parts = urlsplit(value)
+    _ = parts.port  # raises ValueError on a port that is not a number in range
+    if parts.scheme not in ("http", "https") or not parts.hostname or parts.path not in ("", "/"):
+        raise ValueError(problem)
+    return f"{parts.scheme}://{parts.netloc}"
+
+
 def parse_account_ids(raw: str | None) -> frozenset[int] | None:
     """`ALLOWED_INSTALLATION_ACCOUNT_IDS` as a set of GitHub account ids; unset or blank means no restriction (None)."""
     items = [item.strip() for item in (raw or "").split(",") if item.strip()]
@@ -79,6 +91,13 @@ class UiSettings(BaseSettings):
     #: Comma-separated `Host` values the UI and API answer to (DNS-rebinding guard).
     #: Add a tunnel hostname here; `UI_ALLOWED_HOSTS=localhost,127.0.0.1,[::1],my.tunnel.example`.
     ui_allowed_hosts: str = "localhost,127.0.0.1,[::1]"
+    #: The public website's origin: the app's header and footer link to its benchmark, docs and other pages.
+    ui_site_url: str = "https://repolace.rounakkumarsingh.com"
+
+    @field_validator("ui_site_url")
+    @classmethod
+    def _site_url_is_an_origin(cls, value: str) -> str:
+        return _check_origin(value.strip(), "UI_SITE_URL")
 
 
 class SiteSettings(BaseSettings):
@@ -106,16 +125,7 @@ class SiteSettings(BaseSettings):
     def _app_url_is_an_origin(cls, value: str) -> str:
         """Empty, or `http(s)://host[:port]` (a trailing slash is dropped). It becomes a redirect target."""
         value = value.strip()
-        if not value:
-            return ""
-        problem = "SITE_APP_URL must be empty or an http(s) origin, such as https://app.example.com"
-        if any(c in "\\?#@" or c.isspace() or not c.isprintable() for c in value):
-            raise ValueError(problem)
-        parts = urlsplit(value)
-        _ = parts.port  # raises ValueError on a port that is not a number in range
-        if parts.scheme not in ("http", "https") or not parts.hostname or parts.path not in ("", "/"):
-            raise ValueError(problem)
-        return f"{parts.scheme}://{parts.netloc}"
+        return _check_origin(value, "SITE_APP_URL") if value else ""
 
 
 class BillingSettings(BaseSettings):
