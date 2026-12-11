@@ -1,8 +1,9 @@
 import base64
+from decimal import Decimal
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import field_validator
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _REPO_ROOT_ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
@@ -99,7 +100,7 @@ class SiteSettings(BaseSettings):
 
 
 class BillingSettings(BaseSettings):
-    """Stripe billing and GitHub sign-in. Listed in infra/api.env.example.
+    """Stripe billing, GitHub sign-in and the daily spending cap. Listed in infra/api.env.example.
 
     The Stripe fields are optional: unset, the billing routes answer 503. Sign-in is not: every repo
     and task route requires it, so the API refuses to start without it (`access_startup_error`)
@@ -129,6 +130,15 @@ class BillingSettings(BaseSettings):
     #: Same variable as `ApiSettings.allowed_installation_account_ids`: sign-in lists only repositories of
     #: installations whose account id is here (unset or empty: all).
     allowed_installation_account_ids: str | None = None
+    #: The most the whole install may spend on model calls in 24 hours, in US dollars, checked when a
+    #: task is enqueued (`repolace_api.spend_cap`). Empty or 0 turns it off. On by default, because a
+    #: variable nobody set on a public host must not mean unlimited.
+    daily_spend_cap_usd: Decimal = Field(default=Decimal(10), ge=0)
+
+    @field_validator("daily_spend_cap_usd", mode="before")
+    @classmethod
+    def _empty_cap_is_off(cls, value: object) -> object:
+        return 0 if isinstance(value, str) and not value.strip() else value
 
     @field_validator("stripe_webhook_secret")
     @classmethod

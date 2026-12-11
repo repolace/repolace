@@ -6,6 +6,7 @@ change to a JSON response cannot leave the pages behind.
 
 import time
 from datetime import UTC, datetime
+from decimal import Decimal
 from enum import Enum
 from pathlib import Path
 from typing import Any
@@ -58,6 +59,7 @@ from repolace_api.routes.repos import (
 )
 from repolace_api.routes.tasks import load_task_detail
 from repolace_api.schemas import IssueOut, RepoOut
+from repolace_api.spend_cap import daily_spend_cap
 from repolace_api.ui import format as fmt
 from repolace_api.ui.security import same_origin
 from repolace_api.ui.views import (
@@ -446,6 +448,7 @@ async def create_task_form(
     publisher: TaskPublisher = Depends(get_publisher),
     owner_id: UUID | None = Depends(enqueue_owner),
     viewer: Viewer = Depends(require_viewer),
+    spend_cap: Decimal | None = Depends(daily_spend_cap),
 ):
     """Enqueue through the same function as `POST /repos/{id}/tasks`, then redirect to the task."""
     if not same_origin(request):
@@ -482,7 +485,9 @@ async def create_task_form(
         return await again("That issue number is not valid.", 422)
     await active_repo(db, repo_id, viewer)  # 404 for an unknown or hidden repo, not a form error
     try:
-        created = await enqueue_task(db, github, repo_id, body, publisher, owner_id, viewer=viewer)
+        created = await enqueue_task(
+            db, github, repo_id, body, publisher, owner_id, viewer=viewer, spend_cap=spend_cap
+        )
     except HTTPException as exc:
         return await again(str(exc.detail), exc.status_code, is_branch=exc.status_code in (400, 422))
     return RedirectResponse(f"/ui/tasks/{created.id}", status_code=303)
