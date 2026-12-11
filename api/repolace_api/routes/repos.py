@@ -39,16 +39,11 @@ from repolace_api.schemas import (
     TaskListItem,
     TaskPage,
 )
+from repolace_api.spend_cap import TASK_COST_CAP_USD, daily_spend_cap, enforce_daily_spend_cap
 
 router = APIRouter(prefix="/repos", tags=["repos"])
 log = structlog.get_logger()
 
-#: Mirrors `repolace_gateway.budget.DEFAULT_MAX_USD` (the default per-task cap; a run that sets
-#: `REPOLACE_TASK_MAX_USD` is not reflected here, because the API process never sees it). Not
-#: imported: the gateway package pulls LiteLLM, which the API image must not
-#: carry (see the dependency direction in CLAUDE.md, "Architecture"; the cap is described in
-#: .claude/rules/api-and-ui.md). Change both together.
-TASK_COST_CAP_USD = Decimal("2.00")
 #: Fewer finished tasks than this is not a distribution worth quoting.
 ESTIMATE_MIN_TASKS = 5
 ESTIMATE_WINDOW = 30
@@ -178,12 +173,13 @@ async def create_task(
     publisher: TaskPublisher = Depends(get_publisher),
     owner_id: UUID | None = Depends(enqueue_owner),
     viewer: Viewer = Depends(require_viewer),
+    spend_cap: Decimal | None = Depends(daily_spend_cap),
 ) -> TaskCreated:
     if viewer.user is not None:
         # Authenticated by the session cookie and it spends money: the same cross-site guard as the
         # UI's enqueue form. Under DEV_NO_AUTH there is no cookie to ride on.
         require_same_origin(request)
-    return await enqueue_task(db, github, repo_id, body, publisher, owner_id, viewer=viewer)
+    return await enqueue_task(db, github, repo_id, body, publisher, owner_id, viewer=viewer, spend_cap=spend_cap)
 
 
 async def enqueue_task(
@@ -195,12 +191,16 @@ async def enqueue_task(
     owner_id: UUID | None = None,
     *,
     viewer: Viewer,
+    spend_cap: Decimal | None,
 ) -> TaskCreated:
     """Queue a task. Does not run it.
 
     `owner_id` is set only by callers that resolved it through `enqueue_owner` (sign-in configured and
     someone signed in); it records the owner and enforces the monthly allowance (402). None, the
     default for the benchmark runner, the CLI and an install without sign-in, means no owner and no limit.
+
+    `spend_cap` is the install-wide daily cap from `daily_spend_cap` (503 when reached; None is no
+    cap). It has no default, so a new caller cannot leave it out by accident.
 
     The pipeline runs in a Celery worker (or `repolace-run-task`); this endpoint
     inserts the row and publishes its id by name. Keeping it that way is what stops the API image from
@@ -258,6 +258,8 @@ async def enqueue_task(
 
     if owner_id is not None:
         await enforce_allowance(db, owner_id)
+    # Last, so the install-wide lock it takes is held only across the insert.
+    await enforce_daily_spend_cap(db, spend_cap)
 
     task = Task(
         user_id=owner_id,
