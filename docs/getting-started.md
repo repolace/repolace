@@ -90,7 +90,7 @@ The settings require the four GitHub App values (`GITHUB_APP_ID`, `GITHUB_APP_SL
 uv run --project api uvicorn repolace_api.main:app --port 8000
 ```
 
-`http://localhost:8000/ui/repos` is the task UI and `http://localhost:8000/healthz` returns `{"status": "ok"}`. Every repo and task page and route needs GitHub sign-in (section 3 of [BILLING_SETUP.md](BILLING_SETUP.md)), and you see the repositories GitHub says you can access through the App (starting a task needs push access). The API refuses to start without sign-in configured; for a local-only install without it, set `DEV_NO_AUTH=1` in `infra/api.env` (refused unless every allowed host is loopback). Bind to localhost either way. Billing setup is in [BILLING_SETUP.md](BILLING_SETUP.md).
+`http://localhost:8000/ui/repos` is the task UI and `http://localhost:8000/healthz` returns `{"status": "ok", "service": "app", "sha": "..."}` (`sha` is `unknown` unless the build was given one). Every repo and task page and route needs GitHub sign-in (section 3 of [BILLING_SETUP.md](BILLING_SETUP.md)), and you see the repositories GitHub says you can access through the App (starting a task needs push access). The API refuses to start without sign-in configured; for a local-only install without it, set `DEV_NO_AUTH=1` in `infra/api.env` (refused unless every allowed host is loopback). Bind to localhost either way. Billing setup is in [BILLING_SETUP.md](BILLING_SETUP.md).
 
 ## Create the GitHub App
 
@@ -99,7 +99,7 @@ repolace registers repositories only through the App's installation webhook. The
 1. In GitHub, open Settings, Developer settings, GitHub Apps, New GitHub App.
 2. **Repository permissions**: Contents read and write, Pull requests read and write, Issues read. The pipeline's preflight checks only the first two. Issues read is what listing issues needs.
 3. **Subscribe to events**: Installation, and Installation repositories (the API handles `installation` and `installation_repositories`).
-4. **Webhook**: URL `<public URL>/github/webhook`, and a secret of your choosing. GitHub must reach this URL, so use a tunnel for a local API (for example a Cloudflare Tunnel or ngrok). The route is exempt from the Host allowlist and authenticates by HMAC signature. Never point the site's hostname at the API. For a hosted deployment on its own public hostname, see "The app host" in [operations.md](operations.md#the-app-host-public-api-and-ui) (written, not deployed).
+4. **Webhook**: URL `<public URL>/github/webhook`, and a secret of your choosing. GitHub must reach this URL, so use a tunnel for a local API (for example a Cloudflare Tunnel or ngrok). The route is exempt from the Host allowlist and authenticates by HMAC signature. Never point the site's hostname at the API. For a hosted deployment on its own public hostname, see "The app host" in [operations.md](operations.md#the-app-host-public-api-and-ui).
 5. Generate a private key. Base64-encode the PEM onto one line and put it in `GITHUB_APP_PRIVATE_KEY_BASE64`:
 
    ```bash
