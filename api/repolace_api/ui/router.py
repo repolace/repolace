@@ -65,6 +65,7 @@ from repolace_api.ui.security import same_origin
 from repolace_api.ui.views import (
     OUTCOME_FILTERS,
     POLL,
+    REPO_TASK_WORDS,
     UNSCORED,
     build_detail,
     build_rows,
@@ -200,9 +201,33 @@ async def account_page(
 @router.get("/repos", response_class=HTMLResponse)
 async def repos_page(db: AsyncSession = Depends(get_db), viewer: Viewer = Depends(require_viewer)) -> HTMLResponse:
     rows = await visible_repos(db, viewer)
+    rows = sorted(rows, key=lambda row: (row.full_name.casefold(), row.full_name))
     # "New task" only where the viewer can push: starting a task needs it (`require_push`).
     startable = {row.id for row in rows if viewer.can_push(row.github_repo_id)}
-    return render("repos.html", repos=[RepoOut.model_validate(r, from_attributes=True) for r in rows], startable=startable)
+    return render(
+        "repos.html",
+        repos=[RepoOut.model_validate(r, from_attributes=True) for r in rows],
+        startable=startable,
+        last_tasks=await latest_tasks(db, [row.id for row in rows]),
+        words=REPO_TASK_WORDS,
+    )
+
+
+async def latest_tasks(db: AsyncSession, repo_ids: list[UUID]) -> dict[UUID, Any]:
+    """Each repository's newest product task as `(repo_id, issue_number, status)`; a repository with none is absent.
+
+    It checks no access itself: `repo_ids` must already be the viewer's (`visible_repos`). Benchmark rows are
+    left out, as in the task list's default.
+    """
+    if not repo_ids:
+        return {}
+    query = (
+        select(Task.repo_id, Task.issue_number, Task.status)
+        .where(Task.repo_id.in_(repo_ids), Task.eval_run_id.is_(None))
+        .distinct(Task.repo_id)  # DISTINCT ON (repo_id): the first row of each group in the order below
+        .order_by(Task.repo_id, Task.created_at.desc(), Task.id.desc())
+    )
+    return {row.repo_id: row for row in await db.execute(query)}
 
 
 @router.get("/repos/{repo_id}/tasks", response_class=HTMLResponse)

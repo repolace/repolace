@@ -28,6 +28,36 @@
     announcer.textContent = text;
   }
 
+  var shownRepos = null; // rows the last repository search left, so only a change is announced
+
+  // The repositories page: show the rows whose name contains the search box's text. Done in the
+  // browser because the page already holds every repository the viewer can see.
+  function filterRepos() {
+    var input = document.getElementById("repo-search");
+    if (!input) return;
+    input.parentElement.hidden = false;
+    var needle = input.value.trim().toLowerCase();
+    var shown = 0;
+    document.querySelectorAll("[data-repo-name]").forEach(function (row) {
+      var hit = row.getAttribute("data-repo-name").toLowerCase().indexOf(needle) !== -1;
+      row.hidden = !hit;
+      if (hit) shown += 1;
+    });
+    document.getElementById("repo-list").hidden = shown === 0;
+    document.getElementById("repo-none").hidden = shown !== 0;
+    if (shownRepos !== null && shownRepos !== shown && announcer) {
+      announcer.textContent = shown === 0 ? "No repository matches that search." : shown + (shown === 1 ? " repository" : " repositories") + " shown";
+    }
+    shownRepos = shown;
+  }
+
+  // Delegated, so it still works if htmx replaces the box.
+  document.addEventListener("input", function (evt) {
+    if (evt.target && evt.target.id === "repo-search") filterRepos();
+  });
+  // Coming back with the Back button can restore the typed text without an input event.
+  window.addEventListener("pageshow", filterRepos);
+
   function showError(message) {
     if (!errorBox) return;
     errorBox.textContent = message;
@@ -40,6 +70,7 @@
     document.querySelectorAll("[data-task-id]").forEach(function (el) {
       seen.set(el.getAttribute("data-task-id"), state(el));
     });
+    filterRepos();
     // A server-rendered form error: move focus to it (autofocus on a non-control is unreliable).
     var target = document.querySelector("[data-focus-on-load]");
     if (target) target.focus();
@@ -49,6 +80,7 @@
   document.addEventListener("htmx:load", function (evt) {
     var el = evt.target;
     if (!(el instanceof Element)) return;
+    if (el.querySelector("#repo-search")) filterRepos();
     if (el.hasAttribute("data-task-id")) announce(el);
     if (pendingLoadMore && el.matches('tr[id^="task-"]')) {
       var link = el.querySelector("a.rowlink");

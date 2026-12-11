@@ -34,7 +34,11 @@ class BenchmarkFacts:
     cost_median: float
     cost_per_pass_low: float
     cost_per_pass_high: float
+    cost_per_pass_final: float
     latency_median_min: int
+    latency_median_s: int
+    instances: int
+    runs_per_instance: int
     step_cap_share: float
     step_cap_pass_rate: float
     submitted_pass_rate: float
@@ -62,7 +66,11 @@ def facts_from(results: dict) -> BenchmarkFacts:
         cost_median=cost["final_rows"]["median"],
         cost_per_pass_low=per_pass[0],
         cost_per_pass_high=per_pass[1],
+        cost_per_pass_final=cost["usd_per_pass_final_rows"],
         latency_median_min=round(results["latency_s"]["final_rows"]["median"] / 60),
+        latency_median_s=round(results["latency_s"]["final_rows"]["median"]),
+        instances=results["grid"]["instances"],
+        runs_per_instance=results["grid"]["runs_per_instance"],
         step_cap_share=stop["step_cap_share"],
         step_cap_pass_rate=stop["step_cap_pass_rate"],
         submitted_pass_rate=stop["submitted_pass_rate"],

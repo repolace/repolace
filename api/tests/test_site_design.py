@@ -73,6 +73,18 @@ def test_the_sites_control_borders_and_text_colours_have_enough_contrast(context
         assert _contrast(t[text], t[background]) >= 4.5, (text, background, round(_contrast(t[text], t[background]), 2))
 
 
+@pytest.mark.parametrize("context", list(CONTEXTS))
+def test_the_landing_pages_own_colours_have_enough_contrast(context):
+    """The green "opened" on the run card, and the waitlist box, which takes dark-theme tokens in both themes."""
+    t = declarations(SITE_CSS, context)
+    assert _contrast(t["--ok"], t["--surface"]) >= 4.5
+    box = dict(re.findall(r"(--[\w-]+):\s*([^;]+);", re.search(r"^\.joinbox \{(.*?)\}", SITE_CSS, re.DOTALL | re.MULTILINE).group(1)))
+    for text in ("--ink", "--ink-2", "--accent-ink", "--link-hover"):
+        assert _contrast(box[text], t["--box"]) >= 4.5, text
+    for background in (t["--box"], box["--surface"]):
+        assert _contrast(box["--border-strong"], background) >= 3.0, ("input border", background)
+
+
 def test_the_apps_fonts_are_byte_identical_copies_of_the_reports_with_every_licence():
     source, copy = SITE / "benchmark_site" / "fonts", UI_STATIC / "fonts"
     names = sorted(p.name for p in source.glob("*.woff2"))

@@ -107,8 +107,11 @@ async def test_landing_headline_is_the_official_figure_with_its_interval_and_cav
     assert f"{facts.ci_low:.0f} to {facts.ci_high:.0f}%" in html
     assert "not a score" in html and "SWE-bench Verified" in html
     assert "not yet measured" in html
-    # The hand-pooled figure must not be the landing page's number.
+    # The hand-pooled figure must not be the landing page's number, in either form.
     assert f"{facts.combined_rate:.1f}%" not in html
+    pooled = f"{facts.combined_passed}", f"{facts.planned}"
+    assert "/".join(pooled) not in html and " of ".join(pooled) not in html
+    assert f"{facts.passed}/{facts.planned}" in html
 
 
 async def test_benchmark_report_headlines_the_official_run_and_labels_the_substitution():
@@ -305,37 +308,57 @@ async def test_the_landing_hero_video_can_be_stopped_and_does_not_load_until_it_
     assert (static / "hero-v1-poster.jpg").stat().st_size < 200 * 1024
 
 
-async def test_the_landing_receipt_is_the_demo_run_and_states_nothing_the_replay_does_not():
-    demo = json.loads((ROOT / "api" / "repolace_api" / "site" / "demo_site" / "data" / "demo.json").read_text())
+async def test_the_landing_run_card_is_the_demo_run_and_states_nothing_the_replay_does_not():
+    site = ROOT / "api" / "repolace_api" / "site"
+    demo = json.loads((site / "demo_site" / "data" / "demo.json").read_text())
     facts = content.load_demo_facts()
-    before, after = demo["test_runs"][0], demo["test_runs"][-1]
-    assert (facts.before_passed, facts.before_failed) == (before["passed_count"], before["failed_count"])
+    after = demo["test_runs"][-1]
     assert (facts.after_passed, facts.after_failed) == (after["passed_count"], after["failed_count"])
-    assert facts.model_calls == len(demo["llm_calls"]) and facts.pr_url == demo["pr_url"]
+    assert facts.pr_url == demo["pr_url"]
     assert (facts.lines_added, facts.lines_removed, facts.files_changed) == (16, 1, 1)
     async with site_client() as client:
         html = (await client.get("/")).text
     text = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html))
-    for phrase in (
-        f"{facts.before_passed} passed, {facts.before_failed} failed",
-        f"{facts.after_passed} passed, {facts.after_failed} failed",
-        f"${facts.cost_usd:.2f} over {facts.model_calls} calls",
+    values = (
+        f"Pull request #{facts.pr_number} opened",
         f"{facts.duration_min} min {facts.duration_sec:02d} s",
-        f"Pull request #{facts.pr_number}",
-        "One run is not a rate",
-    ):
+        f"${facts.cost_usd:.2f}",
+        f"{facts.after_passed} passed, {facts.after_failed} failed",
+        f"+{facts.lines_added} \u2212{facts.lines_removed}",
+    )
+    for phrase in (*values, "not a success rate", "a flaw no test covers"):
         assert phrase in text, phrase
     assert f'href="{demo["pr_url"]}"' in html and f'href="{demo["issue"]["url"]}"' in html
+    assert 'href="/demo/">See a real run</a>' in html and 'href="/demo/">Open the full run</a>' in html
+    # None of the run's figures is typed into the template.
+    template = (site / "templates" / "landing.html").read_text()
+    for value in values:
+        assert value not in template, value
 
 
-async def test_the_landing_tally_draws_one_mark_per_planned_run():
+async def test_the_landing_cost_and_time_are_labelled_as_the_rerun_rows():
+    """Cost and time are computed on the final rows (lost runs run again), not on the headline's run."""
+    results = content.load_results()
     facts = content.load_facts()
+    assert facts.cost_per_pass_final == results["cost"]["usd_per_pass_final_rows"]
+    assert facts.latency_median_s == round(results["latency_s"]["final_rows"]["median"])
     async with site_client() as client:
         html = (await client.get("/")).text
-    marks = re.findall(r'<li class="(t-pass|t-fail|t-lost)"></li>', html)
-    assert len(marks) == facts.planned
-    assert marks.count("t-pass") == facts.passed and marks.count("t-lost") == facts.lost_rows
-    assert f"{facts.passed} of {facts.planned} runs passed" in html
+    cards = re.findall(r'<li class="card card-pad">(.*?)</li>', html, re.DOTALL)
+    assert len(cards) == 3
+    assert f"{facts.passed}/{facts.planned}" in cards[0] and "re-run" not in cards[0]
+    assert f"${facts.cost_mean:.2f}" in cards[1] and f"${facts.cost_per_pass_final:.2f} per pass, with lost runs re-run" in cards[1]
+    assert f"{facts.latency_median_min} min" in cards[2] and f"{facts.latency_median_s:,} seconds, with lost runs re-run" in cards[2]
+    assert f"counts {facts.lost_rows} runs lost to a provider rate limit as failures" in html
+
+
+async def test_the_landing_waitlist_box_keeps_consent_and_privacy_and_says_python_only():
+    async with site_client() as client:
+        html = (await client.get("/")).text
+    box = html[html.index('<section class="joinbox" id="waitlist"') : html.index("</main>")]
+    for needed in ('action="/waitlist"', 'name="website"', 'name="consent" type="checkbox" value="yes" required', 'href="/privacy"'):
+        assert needed in box, needed
+    assert "Python repositories only" in html
 
 
 @pytest.mark.parametrize(
