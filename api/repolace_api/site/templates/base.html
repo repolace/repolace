@@ -24,35 +24,34 @@
   <a class="skip" href="#main">Skip to content</a>
   <header class="topbar">
     <a class="mark" href="/" aria-label="repolace home">repolace</a>
-    <nav aria-label="Primary">
+    <nav class="topnav" aria-label="Primary">
+      <a href="/"{% if path == '/' %} aria-current="page"{% endif %}>Overview</a>
       <a href="/benchmark/">Benchmark</a>
-      <a href="/demo/">Demo</a>
       <a href="/documentation/">Docs</a>
-      <a href="/pricing"{% if path == '/pricing' %} aria-current="page"{% endif %}>Pricing</a>
     </nav>
-    <a class="btn btn-primary btn-sm cta-top" href="/waitlist">Join the waitlist</a>
     <details class="menu">
       <summary>Menu</summary>
-      <div class="panel">
-        <a href="/">Home</a>
+      <div class="menu-list">
+        <a href="/"{% if path == '/' %} aria-current="page"{% endif %}>Overview</a>
         <a href="/benchmark/">Benchmark</a>
-        <a href="/demo/">Demo</a>
         <a href="/documentation/">Docs</a>
-        <a href="/pricing">Pricing</a>
-        <a href="/waitlist">Join the waitlist</a>
+        <a href="/demo/">Demo</a>
+        <a href="/pricing"{% if path == '/pricing' %} aria-current="page"{% endif %}>Pricing</a>
+        <a href="/waitlist"{% if path == '/waitlist' %} aria-current="page"{% endif %}>Join the waitlist</a>
       </div>
     </details>
     <button class="iconbtn" id="theme" type="button" aria-label="Switch colour theme" title="Switch colour theme">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7Z"/></svg>
     </button>
+    <a class="signin" href="/sign-in">Sign in<span class="signin-more"> with GitHub</span></a>
   </header>
   <main id="main">
 {% block content %}{% endblock %}
   </main>
   <footer class="foot">
-    <div class="wrap footrow">
+    <div class="footrow">
       <p>repolace is in early access. Python repositories only, for now. Open source under the <a href="https://github.com/repolace/repolace/blob/main/LICENSE">MIT licence</a>.</p>
-      <nav aria-label="Footer"><a href="/benchmark/">Benchmark</a><a href="/demo/">Demo</a><a href="/documentation/">Docs</a><a href="https://github.com/repolace/repolace">Source</a><a href="/pricing">Pricing</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav>
+      <nav aria-label="Footer"><a href="/">Overview</a><a href="/benchmark/">Benchmark</a><a href="/documentation/">Docs</a><a href="/demo/">Demo</a><a href="/pricing">Pricing</a><a href="/waitlist">Waitlist</a><a href="https://github.com/repolace/repolace">Source</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav>
     </div>
   </footer>
   <script src="/assets/site.js?v={{ asset_v }}" defer></script>

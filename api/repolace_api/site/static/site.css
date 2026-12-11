@@ -75,23 +75,40 @@ code { font-family: var(--mono); font-size: 0.86em; background: var(--wash); pad
 .skip { position: absolute; left: var(--gutter); top: -4rem; background: var(--ink); color: var(--page); padding: 0.5rem 0.9rem; border-radius: 6px; z-index: 50; }
 .skip:focus { top: 0.5rem; }
 
-/* ---------- top bar ---------- */
-.topbar { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 1.1rem; padding: 0.6rem var(--gutter); background: color-mix(in srgb, var(--page) 88%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); font-size: 0.9375rem; }
-.mark { font-family: var(--serif); font-weight: 560; font-size: 1.4rem; line-height: 1; letter-spacing: -0.01em; font-variation-settings: "opsz" 72; color: var(--ink); text-decoration: none; white-space: nowrap; }
-.topbar nav { display: flex; gap: 0.2rem; margin-left: auto; }
-.topbar nav a { color: var(--ink-2); text-decoration: none; padding: 0.35rem 0.7rem; border-radius: 6px; min-height: 24px; }
-.topbar nav a:hover { background: var(--wash); color: var(--ink); }
-.topbar nav a[aria-current="page"] { color: var(--ink); background: var(--wash); }
-.iconbtn { display: inline-grid; place-items: center; width: 36px; height: 36px; background: transparent; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; color: var(--ink-2); }
+/* chrome:start */
+/* ---------- header and footer, the same on every page. Self-contained so it can be copied into the benchmark and
+   app stylesheets: it needs only the shared tokens, and uses no class from the rest of this file. ---------- */
+.topbar, .topbar *, .foot, .foot * { box-sizing: border-box; }
+.topbar { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 0.75rem; min-height: 3.75rem; padding: 0.6rem var(--gutter); background: color-mix(in srgb, var(--page) 88%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); font: 400 0.9375rem/1.5 var(--sans); }
+.topbar .mark { font-family: var(--serif); font-weight: 560; font-size: 1.4rem; line-height: 1; letter-spacing: -0.01em; font-variation-settings: "opsz" 72; color: var(--ink); text-decoration: none; white-space: nowrap; }
+.topnav { display: flex; gap: 0.2rem; margin-left: 1.25rem; margin-right: auto; }
+.topnav a { color: var(--ink-2); text-decoration: none; padding: 0.35rem 0.7rem; border-radius: 6px; }
+.topnav a:hover { background: var(--wash); color: var(--ink); }
+.topnav a[aria-current="page"] { color: var(--ink); background: var(--wash); }
+.iconbtn { display: inline-grid; place-items: center; flex: none; width: 36px; height: 36px; padding: 0; background: transparent; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; color: var(--ink-2); }
 .iconbtn:hover { background: var(--wash); color: var(--ink); }
 .iconbtn svg { width: 18px; height: 18px; }
-.menu { display: none; margin-left: auto; position: relative; }
-.menu summary { list-style: none; cursor: pointer; padding: 0.4rem 0.8rem; border: 1px solid var(--border); border-radius: 8px; color: var(--ink-2); min-height: 36px; display: inline-flex; align-items: center; }
+.topbar .signin { display: inline-flex; align-items: center; min-height: 36px; padding: 0 0.95rem; border-radius: 8px; background: #1d5bd0; color: #fff; font-weight: 500; font-size: 0.875rem; line-height: 1; text-decoration: none; white-space: nowrap; }
+.topbar .signin:hover { background: #174aab; }
+.signin-more { white-space: pre; }
+.menu { display: none; position: relative; margin-left: auto; }
+.menu summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; min-height: 36px; padding: 0 0.7rem; border: 1px solid var(--border); border-radius: 8px; color: var(--ink-2); }
 .menu summary::-webkit-details-marker { display: none; }
-.menu .panel { position: absolute; right: 0; top: calc(100% + 6px); min-width: 14rem; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow); padding: 0.4rem; display: grid; }
-.menu .panel a { padding: 0.6rem 0.75rem; color: var(--ink); text-decoration: none; border-radius: 6px; }
-.menu .panel a:hover { background: var(--wash); }
-@media (max-width: 700px) { .topbar nav, .topbar .cta-top { display: none; } .menu { display: block; } }
+.menu-list { position: absolute; right: 0; top: calc(100% + 6px); display: grid; min-width: 14rem; padding: 0.4rem; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow); }
+.menu-list a { padding: 0.6rem 0.75rem; color: var(--ink); text-decoration: none; border-radius: 6px; }
+.menu-list a:hover, .menu-list a[aria-current="page"] { background: var(--wash); }
+/* On a phone the menu replaces the links; it sits left of the theme button, so its list is anchored past both buttons. */
+@media (max-width: 700px) { .topbar { gap: 0.5rem; } .topnav { display: none; } .menu { display: block; position: static; } .menu-list { right: var(--gutter); top: calc(100% - 4px); } }
+/* The narrowest phones: the button reads "Sign in" so the bar stays on one line. */
+@media (max-width: 480px) { .topbar .signin { padding: 0 0.75rem; } .signin-more { display: none; } }
+.foot { margin-top: clamp(4rem, 9vw, 8rem); padding: 2rem 0 4rem; border-top: 1px solid var(--border); color: var(--ink-2); font: 400 0.875rem/1.62 var(--sans); }
+.footrow { display: flex; flex-wrap: wrap; gap: 0.8rem 2rem; justify-content: space-between; width: 100%; max-width: 78rem; margin: 0 auto; padding: 0 var(--gutter); }
+.foot p { margin: 0; }
+.foot a { color: var(--ink-2); text-underline-offset: 0.18em; }
+.foot a:hover { color: var(--ink); }
+.foot nav { display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; }
+@media print { .topbar { display: none !important; } }
+/* chrome:end */
 
 /* ---------- buttons ---------- */
 .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 1.25rem; border: 1px solid var(--axis); border-radius: 999px; background: transparent; color: var(--ink); font: 500 0.9375rem/1 var(--sans); text-decoration: none; cursor: pointer; transition: background 160ms var(--ease), border-color 160ms var(--ease); }
@@ -236,16 +253,10 @@ h3 { font-family: var(--sans); font-weight: 600; font-size: 1.0625rem; letter-sp
 .prose p { color: var(--ink-2); }
 .prose .note-line { font-size: 0.875rem; }
 
-/* ---------- footer ---------- */
-.foot { margin-top: clamp(4rem, 9vw, 8rem); padding: 2rem 0 4rem; border-top: 1px solid var(--border); color: var(--ink-2); font-size: 0.875rem; }
-.footrow { display: flex; flex-wrap: wrap; gap: 0.6rem 2rem; justify-content: space-between; }
-.foot nav { display: flex; gap: 0.4rem 1.2rem; flex-wrap: wrap; }
-.foot p { margin: 0; }
-
 /* ---------- motion: one authored moment, the hero lines rising in. CSS-only stagger (no inline styles) ---------- */
 .rise { opacity: 0; transform: translateY(10px); transition: opacity 700ms var(--ease), transform 700ms var(--ease); }
 .rise.is-in { opacity: 1; transform: none; }
 .rise-1 { transition-delay: 60ms; } .rise-2 { transition-delay: 160ms; } .rise-3 { transition-delay: 260ms; } .rise-4 { transition-delay: 360ms; }
 @media (prefers-reduced-motion: reduce) { .rise { transition: none !important; transform: none !important; opacity: 1 !important; } html { scroll-behavior: auto; } }
 html:not(.js) .rise { opacity: 1; transform: none; }
-@media print { .topbar, .menu { display: none !important; } .rise { opacity: 1 !important; transform: none !important; } }
+@media print { .rise { opacity: 1 !important; transform: none !important; } }

@@ -1,6 +1,7 @@
 import base64
 from functools import lru_cache
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -96,6 +97,24 @@ class SiteSettings(BaseSettings):
     turnstile_secret_key: str | None = None
     #: Trust `CF-Connecting-IP` when the TCP peer is loopback or private (the tunnel connector).
     site_trust_cf_ip: bool = True
+    #: The app's origin, where `/sign-in` sends visitors. Empty turns sign-in off: `/sign-in` goes to the waitlist.
+    site_app_url: str = "https://app-repolace.rounakkumarsingh.com"
+
+    @field_validator("site_app_url")
+    @classmethod
+    def _app_url_is_an_origin(cls, value: str) -> str:
+        """Empty, or `http(s)://host[:port]` (a trailing slash is dropped). It becomes a redirect target."""
+        value = value.strip()
+        if not value:
+            return ""
+        problem = "SITE_APP_URL must be empty or an http(s) origin, such as https://app.example.com"
+        if any(c in "\\?#@" or c.isspace() or not c.isprintable() for c in value):
+            raise ValueError(problem)
+        parts = urlsplit(value)
+        _ = parts.port  # raises ValueError on a port that is not a number in range
+        if parts.scheme not in ("http", "https") or not parts.hostname or parts.path not in ("", "/"):
+            raise ValueError(problem)
+        return f"{parts.scheme}://{parts.netloc}"
 
 
 class BillingSettings(BaseSettings):

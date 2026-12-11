@@ -164,6 +164,13 @@ def create_site_app(
     async def waitlist_form(request: Request) -> Response:
         return page(request, "waitlist.html")
 
+    @app.get("/sign-in", include_in_schema=False)
+    async def sign_in() -> RedirectResponse:
+        # A redirect only: the site serves no app route and holds no session. The app sends a signed-out
+        # visitor of /ui/repos on to GitHub. With no app address configured, the waitlist is the answer.
+        target = f"{settings.site_app_url}/ui/repos" if settings.site_app_url else "/waitlist"
+        return RedirectResponse(target, status_code=303)
+
     @app.get("/waitlist/thanks", include_in_schema=False)
     async def waitlist_thanks(request: Request) -> Response:
         return page(request, "waitlist_thanks.html")

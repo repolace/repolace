@@ -55,6 +55,7 @@ Read by compose services: `site`.
 | `TURNSTILE_SITE_KEY` | Cloudflare Turnstile (optional; set both to turn the human check on). |
 | `TURNSTILE_SECRET_KEY` |  |
 | `SITE_TRUST_CF_IP` | Trust CF-Connecting-IP when the TCP peer is loopback or a private address (the tunnel connector on the same host, directly or over a Docker bridge). The port is published on 127.0.0.1 only. |
+| `SITE_APP_URL` | The app's origin: "Sign in with GitHub" (GET /sign-in) redirects to /ui/repos on it. Leaving the line out uses the default below; setting it to empty turns sign-in off (/sign-in goes to the waitlist). |
 
 ## `.env.example`
 

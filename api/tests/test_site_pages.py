@@ -258,3 +258,60 @@ async def test_the_landing_tally_draws_one_mark_per_planned_run():
     assert len(marks) == facts.planned
     assert marks.count("t-pass") == facts.passed and marks.count("t-lost") == facts.lost_rows
     assert f"{facts.passed} of {facts.planned} runs passed" in html
+
+
+@pytest.mark.parametrize(
+    "kwargs, location",
+    [
+        ({}, "https://app-repolace.rounakkumarsingh.com/ui/repos"),
+        ({"site_app_url": "https://app.example.test"}, "https://app.example.test/ui/repos"),
+        ({"site_app_url": "http://localhost:8000/"}, "http://localhost:8000/ui/repos"),
+        ({"site_app_url": ""}, "/waitlist"),  # the off switch
+    ],
+)
+async def test_sign_in_redirects_to_the_app_or_to_the_waitlist(kwargs, location, monkeypatch):
+    monkeypatch.delenv("SITE_APP_URL", raising=False)
+    async with site_client(**kwargs) as client:
+        resp = await client.get("/sign-in")
+    assert resp.status_code == 303
+    assert resp.headers["location"] == location
+
+
+async def test_an_empty_site_app_url_in_the_environment_turns_sign_in_off(monkeypatch):
+    monkeypatch.setenv("SITE_APP_URL", "")
+    async with site_client() as client:
+        resp = await client.get("/sign-in")
+    assert resp.headers["location"] == "/waitlist"
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "app.example.test",
+        "//app.example.test",
+        "javascript:alert(1)",
+        "ftp://app.example.test",
+        "https://",
+        "https://app.example.test/ui",
+        "https://app.example.test?next=x",
+        "https://app.example.test#x",
+        "https://user@app.example.test",
+        "https://app.example.test:nope",
+        "https://app.example.test\\@evil.example",
+        "https://app.exa mple.test",
+    ],
+)
+def test_site_app_url_must_be_an_http_origin(value):
+    with pytest.raises(ValueError, match="site_app_url"):
+        SiteSettings(site_app_url=value, _env_file=None)
+
+
+async def test_the_header_offers_sign_in_and_the_footer_keeps_the_other_pages():
+    async with site_client() as client:
+        html = (await client.get("/")).text
+    header = html[html.index('<header class="topbar">') : html.index("</header>")]
+    footer = html[html.index('<footer class="foot">') : html.index("</footer>")]
+    assert 'href="/sign-in"' in header and "with GitHub" in header
+    menu = header[header.index('class="menu-list"') : header.index("</details>")]
+    for link in ('href="/pricing"', 'href="/demo/"', 'href="/waitlist"'):
+        assert link in menu and link in footer, link
