@@ -11,24 +11,31 @@
 :root {
   color-scheme: light;
   --page: #f9f9f7;
-  --surface: #fcfcfb;
+  --surface: #ffffff;
+  --bar: #fcfcfb;
   --ink: #0b0b0b;
   --ink-2: #52514e;
   --muted: #898781;
   --grid: #e1e0d9;
   --axis: #c3c2b7;
-  --border: rgba(11, 11, 11, 0.1);
+  --border: #e3e3e0;
+  --border-strong: #85837b;
   --wash: rgba(11, 11, 11, 0.045);
   --accent: #2a78d6;
-  --accent-ink: #1c5cab;
+  --accent-ink: #1d5bd0;
+  --link-hover: #123f94;
+  --primary: #1d5bd0;
+  --primary-hover: #123f94;
+  --on-primary: #ffffff;
   --shadow: 0 1px 2px rgba(11, 11, 11, 0.06), 0 8px 24px -12px rgba(11, 11, 11, 0.18);
   --serif: "Fraunces", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
   --sans: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  --gutter: max(16px, 4vw);
+  --gutter: 32px;
+  --container: 1184px;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
 
-  --surface-2: #f4f3ef; --surface-3: #ebeae4; --border-strong: #85837b; --fg-subtle: #66645f;
+  --surface-2: #f4f3ef; --surface-3: #ebeae4; --fg-subtle: #66645f;
   --ok: #16723a; --ok-bg: #dcf5e3; --run: #1d5bd0; --run-bg: #e2ecff;
   --warn: #7f5600; --warn-bg: #fdf1c8; --orange: #a4430a; --orange-bg: #ffe9d9;
   --danger: #b8212c; --danger-bg: #ffe7e6; --danger-line: #f1a7a3;
@@ -47,17 +54,23 @@
     color-scheme: dark;
     --page: #0d0d0d;
     --surface: #1a1a19;
+    --bar: #141413;
     --ink: #f0efec;
     --ink-2: #c3c2b7;
     --grid: #2c2c2a;
     --axis: #383835;
-    --border: rgba(255, 255, 255, 0.1);
+    --border: #30302d;
+    --border-strong: #77756d;
     --wash: rgba(255, 255, 255, 0.05);
     --accent: #3987e5;
     --accent-ink: #86b6ef;
+    --link-hover: #b5d2f6;
+    --primary: #1d5bd0;
+    --primary-hover: #174aab;
+    --on-primary: #ffffff;
     --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px -12px rgba(0, 0, 0, 0.7);
 
-    --surface-2: #232321; --surface-3: #2c2c2a; --border-strong: #77756d; --fg-subtle: #9b998f;
+    --surface-2: #232321; --surface-3: #2c2c2a; --fg-subtle: #9b998f;
     --ok: #56d17a; --ok-bg: #16301f; --run: #7aa7ff; --run-bg: #172540;
     --warn: #e8bc4e; --warn-bg: #33290f; --orange: #f39a5a; --orange-bg: #3a2414;
     --danger: #ff8a80; --danger-bg: #3c1a1b; --danger-line: #7a3532;
@@ -73,17 +86,23 @@
   color-scheme: dark;
   --page: #0d0d0d;
   --surface: #1a1a19;
+  --bar: #141413;
   --ink: #f0efec;
   --ink-2: #c3c2b7;
   --grid: #2c2c2a;
   --axis: #383835;
-  --border: rgba(255, 255, 255, 0.1);
+  --border: #30302d;
+  --border-strong: #77756d;
   --wash: rgba(255, 255, 255, 0.05);
   --accent: #3987e5;
   --accent-ink: #86b6ef;
+  --link-hover: #b5d2f6;
+  --primary: #1d5bd0;
+  --primary-hover: #174aab;
+  --on-primary: #ffffff;
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px -12px rgba(0, 0, 0, 0.7);
 
-  --surface-2: #232321; --surface-3: #2c2c2a; --border-strong: #77756d; --fg-subtle: #9b998f;
+  --surface-2: #232321; --surface-3: #2c2c2a; --fg-subtle: #9b998f;
   --ok: #56d17a; --ok-bg: #16301f; --run: #7aa7ff; --run-bg: #172540;
   --warn: #e8bc4e; --warn-bg: #33290f; --orange: #f39a5a; --orange-bg: #3a2414;
   --danger: #ff8a80; --danger-bg: #3c1a1b; --danger-line: #7a3532;
@@ -97,11 +116,11 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
-body { margin: 0; background: var(--page); color: var(--ink); font: 400 14px/20px var(--sans); }
+body { margin: 0; background: var(--page); color: var(--ink); font: 400 1rem/1.55 var(--sans); }
 h1, h2, h3, p, dl, dd, ol, ul, figure { margin: 0; padding: 0; }
 ol, ul { list-style: none; }
 a { color: var(--accent-ink); text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 1px; }
-a:hover { text-decoration-thickness: 2px; }
+a:hover { color: var(--link-hover); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
 svg.i { width: 14px; height: 14px; flex: none; stroke: currentColor; stroke-width: 1.6; fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .mono { font-family: var(--mono); font-size: 12px; line-height: 20px; }
@@ -110,24 +129,27 @@ svg.i { width: 14px; height: 14px; flex: none; stroke: currentColor; stroke-widt
 .sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .skip { position: absolute; left: 8px; top: -48px; background: var(--surface); color: var(--ink); border: 1px solid var(--border-strong); border-radius: var(--radius-ctl); padding: 6px 12px; z-index: 50; }
 .skip:focus { top: 8px; }
-.wrap { max-width: 1376px; margin: 0 auto; padding: 0 32px; }
-@media (max-width: 900px) { .wrap { padding: 0 16px; } }
+.wrap { width: 100%; max-width: var(--container); margin: 0 auto; padding: 0 var(--gutter); }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+.card-pad { padding: 24px; }
 
 /* chrome:start */
 /* ---------- header and footer, the same on every page. Self-contained so it can be copied into the benchmark and
-   app stylesheets: it needs only the shared tokens, and uses no class from the rest of this file. ---------- */
+   app stylesheets: it needs only the shared tokens, and uses no class from the rest of this file. Both rows are a
+   column of --container (1120px of content plus two gutters), as the .wrap of each page body is. ---------- */
+@media (max-width: 700px) { :root { --gutter: 16px; } }
 .topbar, .topbar *, .foot, .foot * { box-sizing: border-box; }
-.topbar { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 0.75rem; min-height: 3.75rem; padding: 0.6rem var(--gutter); background: color-mix(in srgb, var(--page) 88%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); font: 400 0.9375rem/1.5 var(--sans); }
-.topbar .mark { font-family: var(--serif); font-weight: 560; font-size: 1.4rem; line-height: 1; letter-spacing: -0.01em; font-variation-settings: "opsz" 72; color: var(--ink); text-decoration: none; white-space: nowrap; }
-.topnav { display: flex; gap: 0.2rem; margin-left: 1.25rem; margin-right: auto; }
-.topnav a { color: var(--ink-2); text-decoration: none; padding: 0.35rem 0.7rem; border-radius: 6px; }
-.topnav a:hover { background: var(--wash); color: var(--ink); }
-.topnav a[aria-current="page"] { color: var(--ink); background: var(--wash); }
-.iconbtn { display: inline-grid; place-items: center; flex: none; width: 36px; height: 36px; padding: 0; background: transparent; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; color: var(--ink-2); }
+.topbar { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; column-gap: 32px; padding: 12px calc((100% - min(100%, var(--container))) / 2 + var(--gutter)); background: var(--bar); border-bottom: 1px solid var(--border); font: 400 1rem/1.55 var(--sans); }
+.topbar .mark { font-family: var(--serif); font-weight: 560; font-size: 26px; letter-spacing: -0.01em; font-variation-settings: "opsz" 72; color: var(--ink); text-decoration: none; white-space: nowrap; }
+.topnav { display: flex; flex-grow: 1; gap: 4px 24px; }
+.topnav a, .topbar .account { padding: 10px 0; color: var(--ink-2); text-decoration: none; white-space: nowrap; }
+.topnav a:hover, .topbar .account:hover { color: var(--ink); }
+.topnav a[aria-current="page"], .topbar .account[aria-current="page"] { color: var(--ink); font-weight: 600; }
+.iconbtn { display: inline-grid; place-items: center; flex: none; width: 36px; height: 36px; margin-right: -20px; padding: 0; background: transparent; border: 1px solid transparent; border-radius: 8px; cursor: pointer; color: var(--ink-2); }
 .iconbtn:hover { background: var(--wash); color: var(--ink); }
 .iconbtn svg { width: 18px; height: 18px; }
-.topbar .signin { display: inline-flex; align-items: center; min-height: 36px; padding: 0 0.95rem; border-radius: 8px; background: #1d5bd0; color: #fff; font-weight: 500; font-size: 0.875rem; line-height: 1; text-decoration: none; white-space: nowrap; }
-.topbar .signin:hover { background: #174aab; }
+.topbar .signin { display: inline-flex; align-items: center; flex: none; padding: 10px 18px; border-radius: 8px; background: var(--primary); color: var(--on-primary); font-weight: 500; text-decoration: none; white-space: nowrap; }
+.topbar .signin:hover { background: var(--primary-hover); color: var(--on-primary); }
 .signin-more { white-space: pre; }
 .menu { display: none; position: relative; margin-left: auto; }
 .menu summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; min-height: 36px; padding: 0 0.7rem; border: 1px solid var(--border); border-radius: 8px; color: var(--ink-2); }
@@ -135,29 +157,27 @@ svg.i { width: 14px; height: 14px; flex: none; stroke: currentColor; stroke-widt
 .menu-list { position: absolute; right: 0; top: calc(100% + 6px); display: grid; min-width: 14rem; padding: 0.4rem; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow); }
 .menu-list a { padding: 0.6rem 0.75rem; color: var(--ink); text-decoration: none; border-radius: 6px; }
 .menu-list a:hover, .menu-list a[aria-current="page"] { background: var(--wash); }
+.menu-list a[aria-current="page"] { font-weight: 600; }
 /* On a phone the menu replaces the links; it sits left of the theme button, so its list is anchored past both buttons. */
-@media (max-width: 700px) { .topbar { gap: 0.5rem; } .topnav { display: none; } .menu { display: block; position: static; } .menu-list { right: var(--gutter); top: calc(100% - 4px); } }
+@media (max-width: 700px) { .topbar { column-gap: 8px; } .topnav, .topbar .account { display: none; } .iconbtn { margin-right: 0; } .menu { display: block; position: static; } .menu-list { right: var(--gutter); top: calc(100% - 4px); } }
 /* The narrowest phones: the button reads "Sign in" so the bar stays on one line. */
-@media (max-width: 480px) { .topbar .signin { padding: 0 0.75rem; } .signin-more { display: none; } }
-.foot { margin-top: clamp(4rem, 9vw, 8rem); padding: 2rem 0 4rem; border-top: 1px solid var(--border); color: var(--ink-2); font: 400 0.875rem/1.62 var(--sans); }
-.footrow { display: flex; flex-wrap: wrap; gap: 0.8rem 2rem; justify-content: space-between; width: 100%; max-width: 78rem; margin: 0 auto; padding: 0 var(--gutter); }
-.foot p { margin: 0; }
-.foot a { color: var(--ink-2); text-underline-offset: 0.18em; }
-.foot a:hover { color: var(--ink); }
-.foot nav { display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; }
+@media (max-width: 480px) { .topbar .signin { padding: 6px 12px; font-size: 0.875rem; } .signin-more { display: none; } }
+.foot { margin-top: 72px; border-top: 1px solid var(--border); color: var(--ink-2); font: 400 0.875rem/1.55 var(--sans); }
+.footrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; width: 100%; max-width: var(--container); margin: 0 auto; padding: 24px var(--gutter); }
+.foot-name { flex-grow: 1; }
+.foot nav { display: flex; flex-wrap: wrap; gap: 8px 24px; }
+.foot a { color: var(--ink-2); text-decoration: none; }
+.foot a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 0.18em; }
 @media print { .topbar { display: none !important; } }
 /* chrome:end */
 
-/* The app's additions to the shared header and footer. Their edges line up with the app's content (.wrap), not the site's gutter. */
-.topbar { padding-inline: max(32px, calc((100% - 1312px) / 2)); }
-.footrow { max-width: 1376px; padding: 0 32px; }
-@media (max-width: 900px) { .topbar { padding-inline: 16px; } .footrow { padding: 0 16px; } }
-/* The theme button says which theme is on, so it is text, not the site's icon. */
-.topbar .themebtn { flex: none; height: 36px; padding: 0 10px; background: transparent; border-color: var(--border); border-radius: 8px; color: var(--ink-2); font: 500 12px/16px var(--mono); }
+/* The app's additions to the shared header. The theme button says which theme is on, so it is text, not the site's icon. */
+.topbar .themebtn { flex: none; height: 30px; margin-right: -16px; padding: 0 8px; background: transparent; border-color: transparent; border-radius: 8px; color: var(--ink-2); font: 500 12px/16px var(--mono); }
 .topbar .themebtn:hover { background: var(--wash); color: var(--ink); }
 .topbar .themebtn[hidden] { display: none; }
+@media (max-width: 700px) { .topbar .themebtn { margin-right: 0; } }
 /* The header is sticky: keep scrolled-to and focused elements out from under it. */
-html { scroll-padding-top: 72px; }
+html { scroll-padding-top: 82px; }
 
 /* the row under the header: breadcrumbs and the page's action */
 .subbar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; min-height: 48px; padding-top: 8px; }
@@ -169,23 +189,28 @@ html { scroll-padding-top: 72px; }
 .crumbs [aria-current="page"] { color: var(--ink); font-weight: 500; }
 .spacer { flex: 1; }
 
-/* buttons and controls */
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 12px; border: 1px solid var(--border-strong); border-radius: var(--radius-ctl); background: var(--surface-2); color: var(--ink); font: 500 13px/20px var(--sans); text-decoration: none; cursor: pointer; }
-.btn:hover { background: var(--surface-3); color: var(--ink); }
-.btn-primary { background: var(--ink); border-color: var(--ink); color: var(--page); }
-.btn-primary:hover { background: var(--ink); color: var(--page); opacity: .86; }
+/* buttons and controls. .btn alone is the secondary button; the class names match the site's. */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 16px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--surface); color: var(--ink); font: 500 1rem/1.55 var(--sans); text-decoration: none; cursor: pointer; }
+.btn:hover { background: var(--surface-2); color: var(--ink); }
+.btn-primary { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+.btn-primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); color: var(--on-primary); }
+.btn-dark { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+.btn-dark:hover { background: var(--ink); color: var(--surface); opacity: .86; }
+.btn-lg { padding: 13px 22px; }
+.btn-sm { padding: 5px 12px; font-size: .875rem; }
 .btn-ghost { background: transparent; border-color: transparent; color: var(--accent-ink); }
+.btn-ghost:hover { color: var(--link-hover); }
 .btn[disabled], .btn[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
 .btn[disabled]:hover { opacity: .5; }
 .sel { display: inline-flex; align-items: center; gap: 8px; color: var(--ink-2); }
-select, input[type="search"], input[type="text"] { height: 32px; border: 1px solid var(--border-strong); border-radius: var(--radius-ctl); background: var(--surface); color: var(--ink); font: 400 13px/20px var(--sans); padding: 0 10px; }
+select, input[type="search"], input[type="text"] { height: 44px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--surface); color: var(--ink); font: 400 1rem/1.55 var(--sans); padding: 0 12px; }
 select { padding-right: 6px; }
 
 /* page head */
 .pagehead { display: flex; align-items: baseline; gap: 4px 12px; flex-wrap: wrap; padding: 24px 0 16px; }
 .pagehead > * { min-width: 0; overflow-wrap: anywhere; }
-h1 { font: 560 28px/34px var(--serif); letter-spacing: -0.01em; }
-h2 { font: 600 14px/20px var(--sans); }
+h1 { font: 560 38px/1.2 var(--serif); }
+h2 { font: 600 18px/1.4 var(--sans); }
 .pagehead .mono { color: var(--ink-2); }
 
 /* badge, chip */
@@ -224,8 +249,11 @@ h2 { font: 600 14px/20px var(--sans); }
 /* table */
 /* position: relative keeps the screen-reader-only spans inside the table from widening the whole page on a phone. */
 .tablewrap { position: relative; overflow-x: auto;border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--surface); }
-table { border-collapse: collapse; width: 100%; }
-.tasks { min-width: 1080px; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; line-height: 20px; }
+/* Narrower than the 1118px inside the table's border, so the list does not scroll sideways on a desktop. */
+.tasks { min-width: 960px; }
+.tasks td:nth-child(2) { min-width: 180px; }
+.tasks td:nth-child(6) { white-space: nowrap; }
 th { text-align: left; font: 500 12px/16px var(--sans); color: var(--ink-2); background: var(--surface-2); padding: 8px 12px; border-bottom: 1px solid var(--border); white-space: nowrap; }
 td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
 tr:last-child td { border-bottom: 0; }
@@ -256,7 +284,7 @@ div.empty > p { max-width: 64ch; margin-inline: auto; }
 .panel > .tablewrap { border: 0; border-radius: 0 0 var(--radius-panel) var(--radius-panel); }
 .back { display: inline-flex; align-items: center; gap: 6px; margin-top: 16px; }
 .head { padding-bottom: 8px; }
-.head h1 { margin-top: 12px; overflow-wrap: anywhere; }
+.head h1 { margin-top: 12px; font-size: 34px; overflow-wrap: anywhere; }
 .head h1 .mono { color: var(--fg-subtle); font-size: 18px; margin-right: 8px; }
 .metaline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 12px 0; color: var(--ink-2); }
 .metaline > * { min-width: 0; max-width: 100%; }
@@ -306,7 +334,7 @@ details > summary { display: flex; align-items: center; gap: 8px; padding: 10px 
 details > summary::-webkit-details-marker { display: none; }
 details > summary .chev { transition: transform .12s; }
 details[open] > summary .chev { transform: rotate(90deg); }
-details.file > summary { background: var(--surface-2); position: sticky; top: 61px; border-radius: 6px; }
+details.file > summary { background: var(--surface-2); position: sticky; top: 70px; border-radius: 6px; }
 .stat { margin-left: auto; font: 500 12px/16px var(--mono); display: inline-flex; gap: 8px; }
 .stat .a { color: var(--ok); }
 .stat .d { color: var(--danger); }
@@ -394,7 +422,7 @@ dl.sum dt { color: var(--ink-2); }
 /* Windows high contrast: author colours are replaced, so anything that carried meaning by fill needs a border. */
 @media (forced-colors: active) {
   .badge, .chip, .tag, .flag, .lbl, .branch { border: 1px solid CanvasText; }
-  .topnav a[aria-current="page"], .menu-list a[aria-current="page"] { outline: 2px solid Highlight; outline-offset: -2px; }
+  .topnav a[aria-current="page"], .topbar .account[aria-current="page"], .menu-list a[aria-current="page"] { outline: 2px solid Highlight; outline-offset: -2px; }
   .strip .stage { border: 1px solid CanvasText; border-top-width: 3px; }
   .st-failed { border: 2px solid Mark !important; background: Canvas !important; }
   .st-skipped { border-style: dashed !important; background: Canvas !important; }

@@ -2,7 +2,7 @@
 
 Source: six Claude Design prototype pages (task list, new task, task detail finished, task detail failed, component sheet, token sheet). They are visual references only. This file is the contract for the build: server-rendered Jinja2 plus HTMX plus plain CSS, same origin as the FastAPI app, no node build, no CORS (Phase 2 plan, section 5). Where the prototype disagrees with `CLAUDE.md` or the schema, section 4 says so and the prototype loses.
 
-Prototype facts, read from the exported markup (not guessed): fonts are IBM Plex Sans and IBM Plex Mono, themes are `.theme-dark` / `.theme-light` classes on the page root, controls are 32 px, content max width 1376 px, base text 13/20. No page shows the running-task detail; the running states are only on the component sheet and in list rows. **The prototype's colours and fonts have since been replaced** by the public website's (section 1); its layout and components still apply.
+Prototype facts, read from the exported markup (not guessed): fonts are IBM Plex Sans and IBM Plex Mono, themes are `.theme-dark` / `.theme-light` classes on the page root, controls are 32 px, content max width 1376 px, base text 13/20. No page shows the running-task detail; the running states are only on the component sheet and in list rows. **The prototype's colours and fonts have since been replaced** by the public website's (section 1), and its header, content width, body size and controls by the later design mockups (sections 1.2 and 1.3); its components still apply.
 
 ---
 
@@ -12,21 +12,24 @@ Prototype facts, read from the exported markup (not guessed): fonts are IBM Plex
 
 Implement on `:root` (light), `:root[data-theme="dark"]`, and `@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) }`. The prototype only has two classes and no toggle; the system default and toggle are an addition (section 5).
 
-**Shared with the public website.** `--page --surface --ink --ink-2 --muted --grid --axis --border --wash --accent --accent-ink --shadow --serif --sans --mono --gutter --ease` have the same values in `site/static/site.css`, `site/benchmark_site/style.css` and `ui/static/app.css`; `api/tests/test_site_design.py` fails if they drift. Change them in all three. `--muted` is for placeholders only, never body text. Everything else below belongs to the app.
+**Shared with the public website.** `--page --surface --bar --ink --ink-2 --muted --grid --axis --border --border-strong --wash --accent --accent-ink --link-hover --primary --primary-hover --on-primary --shadow --serif --sans --mono --gutter --container --ease` have the same values in `site/static/site.css`, `site/benchmark_site/style.css` and `ui/static/app.css`; `api/tests/test_site_design.py` fails if they drift. Change them in all three. `--muted` is for placeholders only, never body text. Everything else below belongs to the app.
 
 | token | dark | light | use |
 |---|---|---|---|
-| `--page` | `#0d0d0d` | `#f9f9f7` | page ground; primary button text |
-| `--surface` | `#1a1a19` | `#fcfcfb` | panels, table, cards |
-| `--surface-2` | `#232321` | `#f4f3ef` | table head, file headers, hover, secondary button |
+| `--page` | `#0d0d0d` | `#f9f9f7` | page ground |
+| `--surface` | `#1a1a19` | `#ffffff` | panels, table, cards, secondary button |
+| `--bar` | `#141413` | `#fcfcfb` | header ground |
+| `--surface-2` | `#232321` | `#f4f3ef` | table head, file headers, hover |
 | `--surface-3` | `#2c2c2a` | `#ebeae4` | branch pill, tags, bar track, pressed segment |
-| `--border` | white at 10% | ink at 10% | dividers, panel borders |
+| `--border` | `#30302d` | `#e3e3e0` | dividers, panel borders |
 | `--border-strong` | `#77756d` | `#85837b` | inputs, buttons, pending node (3:1 on `--surface` and `--surface-2`) |
-| `--ink` | `#f0efec` | `#0b0b0b` | primary text; primary button fill |
+| `--ink` | `#f0efec` | `#0b0b0b` | primary text; dark button fill |
+| `--primary` / `--primary-hover` / `--on-primary` | `#1d5bd0` / `#174aab` / `#ffffff` | `#1d5bd0` / `#123f94` / `#ffffff` | primary button, the website's sign-in button |
 | `--ink-2` | `#c3c2b7` | `#52514e` | labels, secondary text |
 | `--fg-subtle` | `#9b998f` | `#66645f` | meta, issue numbers, unscored |
 | `--accent` | `#3987e5` | `#2a78d6` | **fills and the focus ring only**: estimate band, cost bar, selected segment and issue |
-| `--accent-ink` | `#86b6ef` | `#1c5cab` | link text, ghost button, finished step number fill |
+| `--accent-ink` | `#86b6ef` | `#1d5bd0` | link text, ghost button, finished step number fill |
+| `--link-hover` | `#b5d2f6` | `#123f94` | link hover |
 | `--ok` / `--ok-bg` | `#56d17a` / `#16301f` | `#16723a` / `#dcf5e3` | pr_opened, passed, stage passed |
 | `--run` / `--run-bg` | `#7aa7ff` / `#172540` | `#1d5bd0` / `#e2ecff` | running |
 | `--warn` / `--warn-bg` | `#e8bc4e` / `#33290f` | `#7f5600` / `#fdf1c8` | passed_with_test_edit, low history |
@@ -56,10 +59,10 @@ Families, the public website's: **Geist** (`--sans`) for UI; **Fraunces** (`--se
 
 | token | spec | use |
 |---|---|---|
-| `--t-title` | Fraunces 28/34, 560 | page `h1` |
+| `--t-title` | Fraunces 38/1.2, 560 (task page 34) | page `h1` |
 | `--t-heading` | Sans 16/24, 600 | error block title |
-| `--t-section` | Sans 14/20, 600 | panel `h2`, step heads |
-| `--t-body` | Sans 14/20, 400/500 | default |
+| `--t-section` | Sans 18/1.4, 600 | panel `h2`, step heads |
+| `--t-body` | Sans 16/1.55, 400/500 | default; tables 14/20 |
 | `--t-meta` | Sans 12/16, 400 | hints, notes, th |
 | `--t-figure` | Mono 22/28, 600 | estimate range |
 | `--t-code` | Mono 12/20, 400/500 | `.mono`, diffs; 11 px for tags, `.sofar`, scale |
@@ -72,8 +75,8 @@ Self-host (no CDN). Three variable woff2 files, `font-display: swap`, normal sty
 - Radius: `--radius-chip: 4px` (chip, tag, branch pill), `--radius-ctl: 6px` (button, stage node, input, segment group), `--radius-panel: 12px` (panel, table, estimate), `--radius-pill: 999px` (badge, label, flag).
 - Borders: 1 px `--border` on panels and tables, 1 px `--border-strong` on controls. Chips use `1px solid currentColor`; dashed for test-edit and unscored. Skipped stage: dashed.
 - Shadows: **none** in the app's own components (the shared header's phone menu uses `--shadow`). The only elevation cue is the skipped-stage tooltip (no shadow, inverted colours: `background: var(--ink); color: var(--page)`). Selected segment: `box-shadow: inset 0 -2px 0 var(--accent)`. Running dot: `0 0 0 3px var(--run-bg)`.
-- Layout: `.wrap { max-width: 1376px; margin: 0 auto; padding: 0 32px }`, 16 px under 900 px. New-task grid `minmax(0,1.35fr) minmax(360px,1fr)` stacks under 1000 px. Detail layout is flex-wrap: main `flex: 999 1 640px`, sidebar `flex: 1 1 300px`.
-- Controls 32 px tall; badge and chip 22 px; label pill 18 px; tag 18 px; flag 20 px.
+- Layout: `.wrap { max-width: var(--container); margin: 0 auto; padding: 0 var(--gutter) }`: `--container` is 1184 px, so 1120 px of content with a 32 px gutter, 16 px under 700 px. The header and footer use the same column. `.card` is a `--surface` box with a `--border` edge and 12 px radius (`.card-pad` adds 24 px). New-task grid `minmax(0,1.35fr) minmax(360px,1fr)` stacks under 1000 px. Detail layout is flex-wrap: main `flex: 999 1 640px`, sidebar `flex: 1 1 300px`.
+- Buttons about 45 px tall (`.btn-sm` smaller), inputs and selects 44 px; badge and chip 22 px; label pill 18 px; tag 18 px; flag 20 px.
 - Focus: `:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px }` globally.
 - Motion: only the running spinner (1.4 s linear rotate) and a 0.12 s chevron rotation and tooltip fade. `prefers-reduced-motion` disables the spinner.
 - Icons: 16x16 inline SVG, `stroke: currentColor; stroke-width: 1.6; fill: none; round caps`, rendered at 14 px. The brand is the text wordmark, not an icon. Ship a Jinja macro file `_icons.html`; icon paths are in the prototype markup (section 2 names each).
@@ -130,7 +133,7 @@ Skipped node is a `<button type="button" aria-describedby="tip-plan">` containin
 
 ### 2.4 Table row (`macros/task_row.html`)
 
-`<tr id="task-{{ task.id }}" class="{{ 'is-live' if live }}" hx-get=".../row" hx-trigger="every 3s" hx-swap="outerHTML">` (the hx attributes exist only on queued/running rows, so a row that finishes stops polling when the server returns it without them). Columns, in order: Issue (`#n` mono subtle + title link, width 34%), Target branch (`.branch` pill with branch glyph), Status (`.stcell`: badge + optional `.note`), Outcome (chip), Cost USD (right aligned mono, `.sofar` "so far" under it when running), Started (`<time datetime title>` muted, relative), PR (`#503` link with PR glyph, or `—` with `aria-label="No PR"`). Table: `min-width: 1080px` inside `.tablewrap { overflow-x:auto; border; radius --radius-panel }` (inside a `.panel` it drops its own border), `<caption class="sr">`, `th scope="col"`, hover `--surface-2`, live row `--row-live`.
+`<tr id="task-{{ task.id }}" class="{{ 'is-live' if live }}" hx-get=".../row" hx-trigger="every 3s" hx-swap="outerHTML">` (the hx attributes exist only on queued/running rows, so a row that finishes stops polling when the server returns it without them). Columns, in order: Issue (`#n` mono subtle + title link, width 34%), Target branch (`.branch` pill with branch glyph), Status (`.stcell`: badge + optional `.note`), Outcome (chip), Cost USD (right aligned mono, `.sofar` "so far" under it when running), Started (`<time datetime title>` muted, relative), PR (`#503` link with PR glyph, or `—` with `aria-label="No PR"`). Table: `min-width: 960px` (below the content width, so a desktop does not scroll sideways) inside `.tablewrap { overflow-x:auto; border; radius --radius-panel }` (inside a `.panel` it drops its own border), `<caption class="sr">`, `th scope="col"`, hover `--surface-2`, live row `--row-live`.
 
 `.note` under the badge (12/16, max 280 px): `<span class="k">key</span>value`. Keys: `stage` (running: current stage, `Test · attempt 1`), `conflict` (conflicting: file list), `stop` (completed: `agent_stop_reason`), `error` (failed: `Stage: message`, class `.note.err`, `--danger`).
 
@@ -163,7 +166,7 @@ Build note: `tasks.patch_diff` is raw unified diff text, so the server must pars
 
 ### 2.8 Buttons, inputs, filters
 
-- `.btn`: 32 px, 6 px radius, 1 px `--border-strong`, `--surface-2` fill, 500 weight, hover `--surface-3`. `.btn-primary`: `--ink` fill, `--page` text, hover opacity .86. `.btn-ghost`: transparent, `--accent-ink` text. `.btn[disabled]`: opacity .5, `cursor: not-allowed`. Link-styled buttons use `<a class="btn">`.
+- `.btn` (secondary): padding 10px 16px, 8 px radius, 1 px `--border-strong`, `--surface` fill, 500 weight, hover `--surface-2`. `.btn-primary`: `--primary` fill, `--on-primary` text, hover `--primary-hover`. `.btn-dark`: `--ink` fill, `--surface` text. `.btn-lg`, `.btn-sm`: sizes. `.btn-ghost`: transparent, `--accent-ink` text. `.btn[disabled]`: opacity .5, `cursor: not-allowed`. Link-styled buttons use `<a class="btn">`.
 - Segmented filter `.segs[role=group][aria-label="Filter by status"]`: seven buttons (`all` plus the six statuses), each `class="seg" aria-pressed` with a `.count`. Pressed: `--surface-3`, 600, inset 2 px accent underline. In the server-rendered build make each segment an `<a class="seg" href="?status=x&outcome=y" aria-current="true">` or a `hx-get` button; keep `aria-pressed` only if they stay buttons.
 - Outcome filter: `<label class="sel"><span>Outcome</span><select>` with `all outcomes`, `passed`, `passed_with_test_edit`, `failed`, `unscored`. `unscored` maps to `outcome IS NULL` server-side.
 - Live indicator `.live[role=status]`: dot plus "N running · rows refresh every 3 s".

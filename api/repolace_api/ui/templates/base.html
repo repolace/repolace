@@ -25,7 +25,6 @@
     <a href="/ui/repos"{% if section == "repos" %} aria-current="page"{% endif %}>Repositories</a>
     <a href="{{ site_url }}/benchmark/">Benchmark</a>
     <a href="{{ site_url }}/documentation/">Docs</a>
-    <a href="/ui/account"{% if section == "account" %} aria-current="page"{% endif %}>Account</a>
   {% endset %}
   <header class="topbar">
     <a class="mark" href="/ui/repos" aria-label="repolace home">repolace</a>
@@ -36,11 +35,13 @@
       <summary>Menu</summary>
       <div class="menu-list">
         {{ links }}
+        <a href="/ui/account"{% if section == "account" %} aria-current="page"{% endif %}>Account</a>
         <a href="{{ site_url }}/demo/">Demo</a>
         <a href="{{ site_url }}/pricing">Pricing</a>
       </div>
     </details>
     <button type="button" id="theme-toggle" class="btn themebtn" hidden>Theme: system</button>
+    <a href="/ui/account" class="account"{% if section == "account" %} aria-current="page"{% endif %}>Account</a>
   </header>
   <div class="subbar wrap">
     <nav aria-label="Breadcrumb"><ol class="crumbs">{% block crumbs %}{% endblock %}</ol></nav>
@@ -55,7 +56,7 @@
   </main>
   <footer class="foot">
     <div class="footrow">
-      <p>repolace is in early access. Python repositories only, for now. Open source under the <a href="{{ source_url }}/blob/main/LICENSE">MIT licence</a>.</p>
+      <span class="foot-name">repolace</span>
       <nav aria-label="Footer"><a href="{{ site_url }}/">Overview</a><a href="{{ site_url }}/benchmark/">Benchmark</a><a href="{{ site_url }}/documentation/">Docs</a><a href="{{ site_url }}/demo/">Demo</a><a href="{{ site_url }}/pricing">Pricing</a><a href="{{ site_url }}/waitlist">Waitlist</a><a href="{{ source_url }}">Source</a><a href="{{ site_url }}/privacy">Privacy</a><a href="{{ site_url }}/terms">Terms</a></nav>
     </div>
   </footer>

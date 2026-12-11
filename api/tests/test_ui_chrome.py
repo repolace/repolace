@@ -54,12 +54,13 @@ def test_the_header_links_to_the_apps_pages_and_the_websites():
         ("/ui/repos", "Repositories"),
         (f"{DEFAULT_SITE}/benchmark/", "Benchmark"),
         (f"{DEFAULT_SITE}/documentation/", "Docs"),
-        ("/ui/account", "Account"),
     ]
     assert links(html, '<nav class="topnav" aria-label="Primary">') == primary
-    # On a phone the menu replaces those links, so it must carry all of them.
+    # Account is a plain link of its own at the right end of the header.
+    assert '<a href="/ui/account" class="account">Account</a>' in html
+    # On a phone the menu replaces all of those, so it must carry all of them.
     menu = links(html, '<div class="menu-list">')
-    assert menu == [*primary, (f"{DEFAULT_SITE}/demo/", "Demo"), (f"{DEFAULT_SITE}/pricing", "Pricing")]
+    assert menu == [*primary, ("/ui/account", "Account"), (f"{DEFAULT_SITE}/demo/", "Demo"), (f"{DEFAULT_SITE}/pricing", "Pricing")]
     assert '<a class="mark" href="/ui/repos" aria-label="repolace home">repolace</a>' in html
     assert '<button type="button" id="theme-toggle" class="btn themebtn" hidden>Theme: system</button>' in html
     assert "<img" not in html
@@ -80,7 +81,7 @@ def test_the_footer_has_the_same_links_as_the_websites():
 
 @pytest.mark.parametrize(
     ("section", "expected"),
-    # Twice each: once in the header's links, once in the phone menu.
+    # Twice each: once in the header, once in the phone menu.
     [("repos", ["Repositories"] * 2), ("account", ["Account"] * 2), ("", [])],
 )
 def test_only_the_section_being_viewed_is_marked_current(section, expected):
