@@ -49,9 +49,9 @@ cp infra/site.env.example infra/site.env
 | File | Read by | Holds |
 |---|---|---|
 | `.env` | Anything you run on the host: `uvicorn`, `repolace-run-task`, `repolace-eval`, `alembic`, the tests. Also compose, for variable interpolation (`infra/.env` is a symlink to it) | Database, Redis and broker URLs, GitHub App values, provider keys |
-| `infra/api.env` | The `api` container | Database, Redis and broker URLs, GitHub App values, `API_BASE_URL`, `UI_ALLOWED_HOSTS`. **No provider keys** |
+| `infra/api.env` | The `api` container | Database, Redis and broker URLs, GitHub App values, `API_BASE_URL`, `UI_ALLOWED_HOSTS`, `UI_SITE_URL` (the website the app's header links to). **No provider keys** |
 | `infra/worker.env` | The `worker` container | `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY_BASE64`, provider keys, optional `GATEWAY_STAGE_MODELS`, `WORKER_CONCURRENCY`, `WORKER_TASK_BOUND_SECONDS`, `MAX_CHANGED_FILES`, `MAX_CHANGED_LINES` |
-| `infra/site.env` | The `site` container | `SITE_ALLOWED_HOSTS`, `SITE_DATABASE_URL`, optional Turnstile keys, `SITE_TRUST_CF_IP` |
+| `infra/site.env` | The `site` container | `SITE_ALLOWED_HOSTS`, `SITE_DATABASE_URL`, optional Turnstile keys, `SITE_TRUST_CF_IP`, `SITE_APP_URL` (where "Sign in with GitHub" goes; empty sends visitors to the waitlist) |
 
 The `worker-maintenance` container has no env file and needs no provider key.
 

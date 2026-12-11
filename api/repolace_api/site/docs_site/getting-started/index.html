@@ -135,7 +135,7 @@ cp infra/site.env.example infra/site.env
 <tr>
 <td><code>infra/api.env</code></td>
 <td>The <code>api</code> container</td>
-<td>Database, Redis and broker URLs, GitHub App values, <code>API_BASE_URL</code>, <code>UI_ALLOWED_HOSTS</code>. <strong>No provider keys</strong></td>
+<td>Database, Redis and broker URLs, GitHub App values, <code>API_BASE_URL</code>, <code>UI_ALLOWED_HOSTS</code>, <code>UI_SITE_URL</code> (the website the app's header links to). <strong>No provider keys</strong></td>
 </tr>
 <tr>
 <td><code>infra/worker.env</code></td>
@@ -145,7 +145,7 @@ cp infra/site.env.example infra/site.env
 <tr>
 <td><code>infra/site.env</code></td>
 <td>The <code>site</code> container</td>
-<td><code>SITE_ALLOWED_HOSTS</code>, <code>SITE_DATABASE_URL</code>, optional Turnstile keys, <code>SITE_TRUST_CF_IP</code></td>
+<td><code>SITE_ALLOWED_HOSTS</code>, <code>SITE_DATABASE_URL</code>, optional Turnstile keys, <code>SITE_TRUST_CF_IP</code>, <code>SITE_APP_URL</code> (where "Sign in with GitHub" goes; empty sends visitors to the waitlist)</td>
 </tr>
 </tbody>
 </table></div>
