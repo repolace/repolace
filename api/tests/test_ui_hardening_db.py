@@ -192,7 +192,7 @@ class TestFontHashes:
     def test_every_font_hash_in_the_readme_matches_the_file(self):
         readme = (STATIC_DIR / "README.md").read_text()
         fonts = sorted((STATIC_DIR / "fonts").glob("*.woff2"))
-        assert len(fonts) == 6
+        assert len(fonts) == 3
         for font in fonts:
             assert hashlib.sha256(font.read_bytes()).hexdigest() in readme, font.name
 

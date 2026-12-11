@@ -115,16 +115,52 @@ class TestFocusAndPolling:
         assert "data-focus-on-load" in UI_JS
 
 
+THEME_BLOCKS = {
+    "light": r"^:root \{(.*?)^\}",
+    "dark": r'^:root\[data-theme="dark"\] \{(.*?)^\}',
+}
+
+
+def colour(block: str, name: str) -> str:
+    body = re.search(THEME_BLOCKS[block], CSS, flags=re.DOTALL | re.MULTILINE).group(1)
+    return re.search(rf"{name}: (#[0-9a-f]{{6}});", body).group(1)
+
+
+STATUS = ("ok", "run", "warn", "orange", "danger", "info", "neutral")
+
+#: (text, background) pairs the stylesheet actually draws.
+TEXT_PAIRS = [
+    # status text on its own tint: badges, flags, error blocks
+    *((f"--{s}", f"--{s}-bg") for s in STATUS),
+    # status text with no tint of its own: chips, test results, diff stats, on a panel, a hovered row or the page
+    *((f"--{s}", bg) for s in ("ok", "danger", "warn") for bg in ("--surface", "--surface-2", "--page")),
+    *((fg, bg) for fg in ("--ink", "--ink-2", "--fg-subtle") for bg in ("--page", "--surface", "--surface-2")),
+    ("--ink", "--surface-3"),
+    ("--ink-2", "--surface-3"),
+    *(("--accent-ink", bg) for bg in ("--page", "--surface", "--surface-2", "--row-live", "--sel-bg")),
+    ("--page", "--ink"),  # the primary button
+    ("--surface", "--accent-ink"),  # a finished step number
+]
+
+
 class TestContrast:
+    @pytest.mark.parametrize("block", list(THEME_BLOCKS))
+    @pytest.mark.parametrize(("text", "background"), TEXT_PAIRS)
+    def test_text_reaches_4_5_to_1_on_its_background(self, block, text, background):
+        ratio = contrast(colour(block, text), colour(block, background))
+        assert ratio >= 4.5, (block, text, background, round(ratio, 2))
+
     @pytest.mark.parametrize(
         ("block", "surface"),
-        [("light", "#ffffff"), ("dark", "#151a21")],
+        [("light", "#fcfcfb"), ("dark", "#1a1a19")],
     )
     def test_control_borders_reach_3_to_1_on_the_surface(self, block, surface):
         values = re.findall(r"--border-strong: (#[0-9a-f]{6})", CSS)
         assert len(values) == 3  # light, dark via media query, dark via the manual attribute
         value = values[0] if block == "light" else values[1]
+        assert colour(block, "--surface") == surface
         assert contrast(value, surface) >= 3.0, (block, value)
+        assert contrast(value, colour(block, "--surface-2")) >= 3.0, (block, value)  # a button's own fill
         assert values[1] == values[2]
 
 

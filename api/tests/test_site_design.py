@@ -12,10 +12,13 @@ HOST = "repolace.example.test"
 SITE = Path(__file__).resolve().parents[1] / "repolace_api" / "site"
 REPORT_CSS = (SITE / "benchmark_site" / "style.css").read_text()
 SITE_CSS = (SITE / "static" / "site.css").read_text()
+#: The signed-in app's files, read by path: the site tests must not import repolace_api.ui.
+UI_STATIC = SITE.parent / "ui" / "static"
+APP_CSS = (UI_STATIC / "app.css").read_text()
 
 pytestmark = pytest.mark.anyio
 
-#: The tokens both stylesheets must agree on. The report's chart-series and layout tokens (--s-*, --stage*,
+#: The tokens all three stylesheets must agree on. The report's chart-series and layout tokens (--s-*, --stage*,
 #: --on-fill, --nav-h) are deliberately not shared and not compared.
 SHARED = [
     "--page", "--surface", "--ink", "--ink-2", "--muted", "--grid", "--axis", "--border", "--wash",
@@ -35,13 +38,27 @@ def declarations(css: str, context: str) -> dict[str, str]:
 
 
 @pytest.mark.parametrize("context", list(CONTEXTS))
-def test_shared_tokens_are_identical_in_the_site_and_the_report(context):
-    report, site = declarations(REPORT_CSS, context), declarations(SITE_CSS, context)
+@pytest.mark.parametrize(("label", "css"), [("site", SITE_CSS), ("app", APP_CSS)], ids=["site", "app"])
+def test_shared_tokens_are_identical_to_the_reports(label, css, context):
+    report, other = declarations(REPORT_CSS, context), declarations(css, context)
     compared = 0
     for name in SHARED:
-        assert site.get(name) == report.get(name), f"{name} differs in {context}: site={site.get(name)!r} report={report.get(name)!r}"
+        assert other.get(name) == report.get(name), f"{name} differs in {context}: {label}={other.get(name)!r} report={report.get(name)!r}"
         compared += name in report
     assert compared >= (17 if context == "light" else 10), f"only {compared} tokens compared in {context}"
+
+
+def test_the_apps_fonts_are_byte_identical_copies_of_the_reports_with_every_licence():
+    source, copy = SITE / "benchmark_site" / "fonts", UI_STATIC / "fonts"
+    names = sorted(p.name for p in source.glob("*.woff2"))
+    assert len(names) == 3 and sorted(p.name for p in copy.glob("*.woff2")) == names
+    for name in names:
+        assert (copy / name).read_bytes() == (source / name).read_bytes(), name
+    licences = sorted(source.glob("LICENSE-*.txt"))
+    assert len(licences) == 3
+    combined = (copy / "OFL.txt").read_text()
+    for licence in licences:
+        assert licence.read_text().strip() in combined, licence.name
 
 
 def test_theme_is_shared_between_the_site_and_the_report():
