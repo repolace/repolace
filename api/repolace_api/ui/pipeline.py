@@ -32,7 +32,7 @@ NODE_STAGES: dict[str, tuple[str, ...]] = {
     "prepare": (
         "instance", "preflight", "embedder", "clone", "index", "retrieve",
         "verify_baseline", "record_baseline", "baseline_files", "branch",
-    ),  # fmt: skip
+    ),
     "agent": ("agent", "review"),
     "verify": (),
     "review": (),

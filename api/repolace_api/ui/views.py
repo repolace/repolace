@@ -13,7 +13,7 @@ from repolace_api.routes.repos import TASK_COST_CAP_USD, running_costs
 from repolace_api.routes.tasks import AgentCalls, NowPassing
 from repolace_api.schemas import CostEstimate, TaskDetail, TaskListItem
 from repolace_api.ui.diffview import ParsedDiff, parse_diff
-from repolace_api.ui.format import elapsed, first_line, model_name
+from repolace_api.ui.format import STATUS_LABELS, elapsed, first_line, model_name
 from repolace_api.ui.pipeline import (
     HEARTBEAT_STALE_SECONDS,
     NODE_LABELS,
@@ -31,15 +31,18 @@ UNSCORED = "unscored"
 OUTCOME_FILTERS = ("all", *(o.value for o in TaskOutcome), UNSCORED)
 #: The poll interval, spelled once so the templates and the label cannot disagree.
 POLL = "every 3s"
-#: The repositories page's wording for a repository's last task: (the pill, how the sentence ends).
-REPO_TASK_WORDS = {
-    TaskStatus.QUEUED: ("Queued", "waiting to start"),
-    TaskStatus.RUNNING: ("Running", "running now"),
-    TaskStatus.PR_OPENED: ("PR opened", "pull request opened"),
-    TaskStatus.COMPLETED: ("Completed", "finished without a pull request"),
-    TaskStatus.CONFLICTING: ("Conflicting", "stopped on a merge conflict"),
-    TaskStatus.FAILED: ("Failed", "failed"),
+#: How the repositories page's sentence about a repository's last task ends.
+_LAST_TASK_ENDING = {
+    TaskStatus.QUEUED: "waiting to start",
+    TaskStatus.RUNNING: "running now",
+    TaskStatus.PR_OPENED: "pull request opened",
+    TaskStatus.COMPLETED: "finished without a pull request",
+    TaskStatus.CONFLICTING: "stopped on a merge conflict",
+    TaskStatus.FAILED: "failed",
 }
+#: The repositories page's wording for that task: (the pill, how the sentence ends). The pill says what
+#: every status badge says.
+REPO_TASK_WORDS = {status: (STATUS_LABELS[status.value], ending) for status, ending in _LAST_TASK_ENDING.items()}
 
 
 @dataclass

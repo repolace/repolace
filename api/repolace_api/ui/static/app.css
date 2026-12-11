@@ -328,7 +328,7 @@ dl.facts dd { overflow-wrap: anywhere; }
 .costbar { display: block; width: 100%; height: 4px; margin-top: 6px; }
 .costbar rect.track { fill: var(--surface-3); }
 .costbar rect.fill { fill: var(--accent); }
-@media (max-width: 700px) { .taskpage { padding-top: 20px; } .taskhead h1 { font-size: 28px; } dl.result { grid-template-columns: minmax(0, 1fr); gap: 4px; } dl.result dd { margin-bottom: 10px; } }
+@media (max-width: 700px) { .taskpage { padding-top: 20px; } .taskhead h1 { font-size: 28px; } .tiles > div { padding: 14px 12px; } .tiles dd { font-size: 18px; } dl.result { grid-template-columns: minmax(0, 1fr); gap: 4px; } dl.result dd { margin-bottom: 10px; } }
 
 /* error block */
 .err-block { padding: 16px; border: 1px solid var(--danger-line); border-radius: var(--radius-panel); background: var(--danger-bg); }
