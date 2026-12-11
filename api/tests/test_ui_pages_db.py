@@ -6,6 +6,7 @@ from decimal import Decimal
 
 import pytest
 from api_support import seed_repo, seed_task
+from repolace_api.ui.format import STATUS_LABELS
 from repolace_shared.db.models import TaskOutcome, TaskStatus
 from ui_support import at, seed_call, seed_run, seed_stage, ui_client
 
@@ -20,7 +21,21 @@ async def page(session_factory, path: str, **kwargs):
 
 
 def badge_texts(html: str) -> list[str]:
-    return re.findall(r'<span class="badge b-[a-z_]+">(?:<svg.*?</svg>)\s*([a-z_]+)</span>', html, flags=re.DOTALL)
+    """The enum value of every badge, after checking that its text is that value's label."""
+    found = re.findall(r'<span class="badge b-([a-z_]+)">(?:<svg.*?</svg>)\s*([^<]+)</span>', html, flags=re.DOTALL)
+    for value, text in found:
+        assert text == STATUS_LABELS[value], (value, text)
+    return [value for value, _ in found]
+
+
+def pipeline_of(html: str) -> dict[str, tuple[str, str, str]]:
+    """Step label -> (state class, state word, detail line)."""
+    steps = re.findall(
+        r'<li class="step-row st-([a-z]+)"><span class="word">([^<]+)</span> &middot; <strong>([^<]+)</strong>(?:<div class="step-detail">(.*?)</div>)?</li>',
+        html,
+        flags=re.DOTALL,
+    )
+    return {label: (state, word, detail) for state, word, label, detail in steps}
 
 
 def chip_classes(html: str) -> list[str]:
@@ -180,13 +195,15 @@ class TestListStates:
     async def test_the_status_filter_uses_exactly_the_enum_vocabulary(self, db_session, db_session_factory):
         repo = await seed_repo(db_session)
         html = (await page(db_session_factory, f"/ui/repos/{repo.id}/tasks")).text
-        segs = re.findall(r'<a class="seg" href="[^"]*"(?: aria-current="true")?>([a-z_]+)</a>', html)
-        assert segs == ["all", *(s.value for s in TaskStatus)]
+        segs = re.findall(r'<a class="seg" href="\?([^"]*)"(?: aria-current="true")?>([^<]+)</a>', html)
+        assert [text for _, text in segs] == ["All", *(STATUS_LABELS[s.value] for s in TaskStatus)]
+        # The link still filters by the enum value.
+        assert [href for href, _ in segs[1:]] == [f"status={s.value}" for s in TaskStatus]
 
     async def test_the_current_filter_is_marked_with_aria_current(self, db_session, db_session_factory):
         repo = await seed_repo(db_session)
         html = (await page(db_session_factory, f"/ui/repos/{repo.id}/tasks?status=failed")).text
-        assert re.findall(r'aria-current="true">([a-z_]+)<', html) == ["failed"]
+        assert re.findall(r'aria-current="true">([^<]+)<', html) == ["Failed"]
 
     async def test_a_row_shows_the_pr_link_cost_and_notes(self, db_session, db_session_factory):
         repo = await seed_repo(db_session)
@@ -228,7 +245,7 @@ class TestListStates:
         html = (await page(db_session_factory, f"/ui/repos/{repo.id}/tasks")).text
 
         assert "$0.75" in html and "so far" in html
-        assert '<span class="k">stage</span>Edit' in html
+        assert '<span class="k">stage</span>Agent' in html
         assert "1 running" in html
 
 
@@ -263,29 +280,106 @@ class TestTaskDetail:
         assert "acme/sample#5" in html
         assert '<span class="tag">baseline</span>' in html
         assert "all passing" in html and "1 failing" in html
-        assert '<details class="diff" hx-disable open>' in html  # pushed, so open
-        assert "app.py" in html
+        assert '<div class="diff" hx-disable>' in html  # pushed, so shown, not folded
+        assert "<details class=\"diff\"" not in html
+        assert "app.py</h2>" in html
         assert task.id.hex[:8] in html
         # no polling on a finished task
         assert "hx-trigger" not in html
 
-    async def test_the_strip_uses_ok_not_passed_and_greys_plan(self, db_session, db_session_factory):
+    async def test_the_pipeline_has_five_steps_and_never_says_passed_or_claims_a_review(
+        self, db_session, db_session_factory
+    ):
         repo = await seed_repo(db_session)
         task = await seed_task(
-            db_session, repo, status=TaskStatus.PR_OPENED, outcome=TaskOutcome.FAILED, started_at=at(0), completed_at=at(9)
+            db_session, repo, status=TaskStatus.PR_OPENED, outcome=TaskOutcome.FAILED, started_at=at(0), completed_at=at(9),
+            agent_stop_reason="submitted", pr_url="https://github.com/acme/sample/pull/5", pr_number=5,
         )
         for i, stage in enumerate(("clone", "index", "retrieve", "verify_baseline", "agent", "review", "squash", "push", "pr")):
             await seed_stage(db_session, task, stage, "ok", i, i + 1)
+        await seed_run(db_session, task, 0, passed=3, failed=1)
+        await seed_run(db_session, task, 1, passed=3, failed=1)
+
+        steps = pipeline_of((await page(db_session_factory, f"/ui/tasks/{task.id}")).text)
+
+        assert list(steps) == ["Prepare", "Agent", "Verify", "Review", "Pull request"]
+        assert steps["Prepare"] == ("ok", "Done", "Cloned, indexed, tests run before any change")
+        assert steps["Agent"] == ("ok", "Done", "Submitted on attempt 1")
+        # A failed outcome: the counts are shown, and nothing claims there were no regressions.
+        assert steps["Verify"] == ("ok", "Done", "3 passed, 1 failed")
+        assert steps["Review"] == ("skipped", "Not run", "You review the pull request")
+        assert steps["Pull request"] == ("ok", "Done", "Opened #5 against main")
+        assert not any(word.lower() == "passed" for _, word, _ in steps.values())
+
+    async def test_no_regressions_is_said_only_when_the_scorer_passed_the_task(self, db_session, db_session_factory):
+        repo = await seed_repo(db_session)
+        task = await seed_task(db_session, repo, status=TaskStatus.COMPLETED, outcome=TaskOutcome.PASSED)
+        await seed_run(db_session, task, 1, passed=8)
+        steps = pipeline_of((await page(db_session_factory, f"/ui/tasks/{task.id}")).text)
+        assert steps["Verify"][2] == "8 passed, 0 failed, no regressions"
+
+    async def test_the_pull_request_step_is_done_only_when_there_is_a_pull_request(self, db_session, db_session_factory):
+        repo = await seed_repo(db_session)
+        task = await seed_task(db_session, repo, status=TaskStatus.COMPLETED, outcome=TaskOutcome.FAILED)
+        for i, stage in enumerate(("clone", "agent", "squash", "push", "pr", "finalize")):
+            await seed_stage(db_session, task, stage, "ok", i, i + 1)
+        html = (await page(db_session_factory, f"/ui/tasks/{task.id}")).text
+        steps = pipeline_of(html)
+        assert steps["Pull request"] == ("skipped", "Not opened", "No pull request was opened")
+        assert steps["Review"][2] == "No pull request to review"
+        assert "although the branch was pushed" in html
+
+    @pytest.mark.parametrize("stage", ["merge_target", "squash", "push", "pr", "finalize"])
+    async def test_a_failure_while_delivering_shows_on_the_pull_request_step(
+        self, db_session, db_session_factory, stage
+    ):
+        """`merge_target` once had no step at all, so its failures showed nowhere."""
+        repo = await seed_repo(db_session)
+        task = await seed_task(
+            db_session, repo, status=TaskStatus.FAILED, error_message=f"{stage}: git fetch failed",
+            started_at=at(0), completed_at=at(9),
+        )
+        for i, name in enumerate(("clone", "index", "retrieve", "verify_baseline", "agent", "review")):
+            await seed_stage(db_session, task, name, "ok", i, i + 1)
+        await seed_stage(db_session, task, stage, "failed", 7, 8, error="GitError: fetch failed")
 
         html = (await page(db_session_factory, f"/ui/tasks/{task.id}")).text
-        strip = re.search(r'<ol class="strip">.*?</section>', html, flags=re.DOTALL).group(0)
 
-        assert 'st-ok' in strip
-        assert "<b>passed</b>" not in strip  # `passed` is reserved for the outcome
-        assert re.search(r'st-skipped.*?<b>skipped</b> &middot; not used yet', strip, flags=re.DOTALL)
-        assert strip.count("st-skipped") == 1
-        for label in ("Retrieve", "Plan", "Edit", "Test", "Review", "Push", "PR"):
-            assert label in strip
+        assert pipeline_of(html)["Pull request"] == ("failed", "Failed", "GitError: fetch failed")
+        assert "Failed in Pull request: GitError: fetch failed" in html
+        listing = (await page(db_session_factory, f"/ui/repos/{repo.id}/tasks")).text
+        assert "Pull request: " in listing
+
+    async def test_a_conflicting_task_says_the_change_could_not_be_merged(self, db_session, db_session_factory):
+        repo = await seed_repo(db_session)
+        task = await seed_task(db_session, repo, status=TaskStatus.CONFLICTING, outcome=TaskOutcome.PASSED)
+        await seed_stage(db_session, task, "merge_target", "ok", 0, 1)
+        html = (await page(db_session_factory, f"/ui/tasks/{task.id}")).text
+        assert pipeline_of(html)["Pull request"] == ("skipped", "Not opened", "The change could not be merged onto main")
+        assert "merge conflicts" in html
+
+    async def test_the_four_tiles_come_from_the_rows(self, db_session, db_session_factory):
+        repo = await seed_repo(db_session)
+        task = await seed_task(
+            db_session, repo, status=TaskStatus.COMPLETED, cost_usd=Decimal("0.45"), started_at=at(0),
+            completed_at=at(4 + 35 / 60), agent_stop_reason="submitted", retry_count=1,
+        )
+        for _ in range(3):
+            await seed_call(db_session, task, "0.10", model="vertex_ai/gemini-3.1-pro-preview")
+        # Neither an errored call nor another stage's is an agent step.
+        await seed_call(db_session, task, "0.10", error="429")
+        await seed_call(db_session, task, "0.10", stage="resolve")
+        await seed_run(db_session, task, 0, passed=7, failed=1)
+        await seed_run(db_session, task, 1, passed=5, failed=3)
+        await seed_run(db_session, task, 2, passed=8)
+        await seed_stage(db_session, task, "agent", "ok", 1, 4)
+
+        html = (await page(db_session_factory, f"/ui/tasks/{task.id}")).text
+
+        tiles = dict(re.findall(r"<div><dt>(Time|Cost|Agent steps|Tests)</dt><dd>(.*?)</dd></div>", html)[:4])
+        assert tiles == {"Time": "4 min 35 s", "Cost": "$0.45", "Agent steps": "3", "Tests": '8 / 8<span class="sr"> passed</span>'}
+        # The attempt is `retry_count + 1`, and the model id is shown as a name.
+        assert pipeline_of(html)["Agent"][2] == "Submitted on attempt 2, Gemini 3.1 Pro Preview"
 
     async def test_a_running_task_polls_and_a_running_fragment_keeps_polling(self, db_session, db_session_factory):
         repo = await seed_repo(db_session)
@@ -300,8 +394,8 @@ class TestTaskDetail:
         assert 'hx-trigger="every 3s"' in full.text
         assert 'aria-live' not in full.text.split('id="live"')[1].split('>')[0]  # polled regions are not live regions
         assert fragment.status_code == 200
-        assert "st-running" in fragment.text
-        assert "Running: Retrieve" in fragment.text
+        assert pipeline_of(fragment.text)["Prepare"][:2] == ("running", "Running")
+        assert "Indexing the code" in fragment.text
         assert "<html" not in fragment.text  # a fragment, not a page
 
     @pytest.mark.parametrize("status", [s for s in TaskStatus if s not in (TaskStatus.QUEUED, TaskStatus.RUNNING)])
@@ -323,7 +417,7 @@ class TestTaskDetail:
         task = await seed_task(db_session, repo, status=TaskStatus.QUEUED)
         full = await page(db_session_factory, f"/ui/tasks/{task.id}")
         assert 'hx-trigger="every 3s"' in full.text
-        assert "waiting for a worker" in full.text
+        assert "Waiting for a worker to claim this task" in full.text
 
     async def test_a_live_row_polls_itself_and_stops_when_it_finishes(self, db_session, db_session_factory):
         repo = await seed_repo(db_session)
@@ -337,7 +431,7 @@ class TestTaskDetail:
         task.outcome = TaskOutcome.FAILED
         await db_session.commit()
         done = (await page(db_session_factory, f"/ui/tasks/{task.id}/row")).text
-        assert "hx-trigger" not in done and "completed" in done
+        assert "hx-trigger" not in done and "b-completed" in done
 
     async def test_a_running_task_shows_cost_so_far_and_the_elapsed_time(self, db_session, db_session_factory):
         repo = await seed_repo(db_session)
@@ -347,8 +441,8 @@ class TestTaskDetail:
 
         html = (await page(db_session_factory, f"/ui/tasks/{task.id}/live")).text
 
-        assert "$0.40" in html and "so far" in html
-        assert re.search(r"<b>running</b> &middot; (?:<span aria-hidden=.true.>)?\d+:\d\d", html)
+        assert "<dt>Cost so far</dt><dd>$0.40</dd>" in html
+        assert re.search(r'Working on a fix, m &middot; <span class="mono" aria-hidden="true">\d+:\d\d</span>', html)
 
     async def test_a_failed_task_shows_the_error_block_the_failed_stage_and_an_aborted_run(
         self, db_session, db_session_factory
@@ -372,16 +466,15 @@ class TestTaskDetail:
 
         html = (await page(db_session_factory, f"/ui/tasks/{task.id}")).text
 
-        assert "Failed in Test: SandboxError: container exited 137" in html
+        assert "Failed in Prepare: SandboxError: container exited 137" in html
         assert "repolace itself broke" in html
         assert "<pre class=\"msg\">SandboxError: container exited 137\nstage: verify_baseline</pre>" in html
-        assert "<dt>Failed stage</dt>" in html
         assert "run aborted" in html
         assert "The agent never stopped on its own" in html
         assert "None. Nothing was pushed." in html
-        strip = re.search(r'<ol class="strip">.*?</section>', html, flags=re.DOTALL).group(0)
-        assert "st-failed" in strip
-        assert strip.count("not reached") == 3  # Edit, Review... Push and PR follow the failed Test node
+        steps = pipeline_of(html)
+        assert steps["Prepare"][:2] == ("failed", "Failed")
+        assert [steps[k][1] for k in ("Agent", "Verify", "Pull request")] == ["Not reached"] * 3
         assert "c-unscored" in html
 
     async def test_an_unpushed_diff_is_collapsed_and_tagged(self, db_session, db_session_factory):
@@ -393,6 +486,21 @@ class TestTaskDetail:
         html = (await page(db_session_factory, f"/ui/tasks/{task.id}")).text
         assert '<details class="diff" hx-disable>' in html
         assert 'class="tag">not pushed' in html
+
+    async def test_several_files_and_a_second_hunk_are_set_apart(self, db_session, db_session_factory):
+        repo = await seed_repo(db_session)
+        diff = (
+            "diff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-a\n+b\n@@ -9 +9 @@ def g():\n-c\n+d\n"
+            "diff --git a/b.py b/b.py\n--- a/b.py\n+++ b/b.py\n@@ -1 +1 @@\n-e\n+f\n"
+        )
+        task = await seed_task(db_session, repo, status=TaskStatus.COMPLETED, patch_diff=diff)
+        html = (await page(db_session_factory, f"/ui/tasks/{task.id}")).text
+        assert "Change \N{MIDDLE DOT} 2 files</h2>" not in html  # the heading also carries the "not pushed" tag
+        assert "Change \N{MIDDLE DOT} 2 files <span" in html
+        assert html.count('class="filehead"') == 2
+        # The first hunk header of a file is not drawn; a later one separates code that is not contiguous.
+        assert html.count('class="dl hunk"') == 1 and "@@ -9 +9 @@ def g():" in html
+        assert "2 files changed" in html
 
     async def test_an_empty_diff_says_no_changes_and_a_null_diff_shows_no_panel(self, db_session, db_session_factory):
         repo = await seed_repo(db_session)

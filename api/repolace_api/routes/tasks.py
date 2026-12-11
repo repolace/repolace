@@ -1,9 +1,10 @@
+from dataclasses import dataclass
 from decimal import Decimal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
 from repolace_shared.db.models import LLMCall, RegisteredRepo, Task, TaskStage, TaskStatus, TaskTestRun
-from sqlalchemy import func, select
+from sqlalchemy import exists, func, intersect, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import defer
 
@@ -147,3 +148,68 @@ async def load_task_detail(db: AsyncSession, task_id: UUID, viewer: Viewer) -> T
         stages=stage_out,
         test_runs=summaries,
     )
+
+
+# --------------------------------------------------------------------------- what only the HTML task page shows
+#
+# Both functions take the `TaskDetail` that `load_task_detail` returned, so a caller has already passed the
+# access check. Neither result is a field of `TaskDetail`: the JSON API does not carry them.
+
+#: How many test names the task page lists.
+NOW_PASSING_LIMIT = 10
+
+
+@dataclass(frozen=True)
+class NowPassing:
+    names: tuple[str, ...] = ()
+    total: int = 0
+
+
+@dataclass(frozen=True)
+class AgentCalls:
+    #: Model calls of the `agent` stage that returned an answer: the page's "Agent steps".
+    steps: int = 0
+    #: The model ids those calls used, first used first (a fallback adds a second).
+    models: tuple[str, ...] = ()
+
+
+async def load_agent_calls(db: AsyncSession, detail: TaskDetail) -> AgentCalls:
+    """Counted in SQL: `llm_calls.request` and `response` hold repository source and are never read here."""
+    rows = (
+        await db.execute(
+            select(LLMCall.model, func.count())
+            .where(LLMCall.task_id == detail.id, LLMCall.stage == "agent", LLMCall.error.is_(None))
+            .group_by(LLMCall.model)
+            .order_by(func.min(LLMCall.created_at), LLMCall.model)
+        )
+    ).all()
+    return AgentCalls(steps=sum(n for _, n in rows), models=tuple(model for model, _ in rows))
+
+
+async def load_now_passing(db: AsyncSession, detail: TaskDetail) -> NowPassing:
+    """The tests that failed (or xfailed) before any change and pass in the last scored attempt.
+
+    **Node ids are shown only for a finished product task.** On a benchmark task they can name the hidden
+    tests, so the condition is in the query itself (`eval_run_id IS NULL`, status not live): a caller that
+    passes the wrong task still gets nothing.
+    """
+    run = TaskTestRun
+    allowed = exists(
+        select(Task.id).where(Task.id == detail.id, Task.eval_run_id.is_(None), Task.status.not_in(_LIVE))
+    )
+    last_attempt = (
+        select(func.max(run.attempt)).where(run.task_id == detail.id, run.attempt >= 1).scalar_subquery()
+    )
+    passing = select(func.unnest(run.passed).label("node_id")).where(
+        run.task_id == detail.id, run.attempt == last_attempt, allowed
+    )
+    red_before = select(func.unnest(func.array_cat(run.failed, run.xfailed))).where(
+        run.task_id == detail.id, run.attempt == 0
+    )
+    both = intersect(passing, red_before).subquery()
+    rows = (
+        await db.execute(
+            select(both.c.node_id, func.count().over()).order_by(both.c.node_id).limit(NOW_PASSING_LIMIT)
+        )
+    ).all()
+    return NowPassing(names=tuple(r[0] for r in rows), total=rows[0][1] if rows else 0)

@@ -14,9 +14,9 @@
 <div id="tasklist">
 <div class="toolbar">
   <div class="segs" role="group" aria-label="Filter by status">
-    <a class="seg" href="?{{ filters.query(status=none) }}"{% if filters.status is none %} aria-current="true"{% endif %}>all</a>
+    <a class="seg" href="?{{ filters.query(status=none) }}"{% if filters.status is none %} aria-current="true"{% endif %}>All</a>
     {% for s in statuses %}
-    <a class="seg" href="?{{ filters.query(status=s) }}"{% if filters.status is not none and filters.status.value == s %} aria-current="true"{% endif %}>{{ s }}</a>
+    <a class="seg" href="?{{ filters.query(status=s) }}"{% if filters.status is not none and filters.status.value == s %} aria-current="true"{% endif %}>{{ status_labels[s] }}</a>
     {% endfor %}
   </div>
   <form method="get" action="/ui/repos/{{ repo.id }}/tasks" class="toolbar" id="filters" hx-get="/ui/repos/{{ repo.id }}/tasks" hx-trigger="change" hx-target="#tasklist" hx-select="#tasklist" hx-swap="outerHTML" hx-push-url="true">

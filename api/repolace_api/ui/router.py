@@ -57,7 +57,7 @@ from repolace_api.routes.repos import (
     require_push,
     visible_repos,
 )
-from repolace_api.routes.tasks import load_task_detail
+from repolace_api.routes.tasks import load_agent_calls, load_now_passing, load_task_detail
 from repolace_api.schemas import IssueOut, RepoOut
 from repolace_api.spend_cap import daily_spend_cap
 from repolace_api.ui import format as fmt
@@ -66,6 +66,7 @@ from repolace_api.ui.views import (
     OUTCOME_FILTERS,
     POLL,
     UNSCORED,
+    DetailView,
     build_detail,
     build_rows,
     estimate_view,
@@ -96,6 +97,7 @@ env.globals.update(
     site_url=UiSettings.model_fields["ui_site_url"].default,
     source_url=SOURCE_URL,
     statuses=[s.value for s in TaskStatus],
+    status_labels=fmt.STATUS_LABELS,
     outcomes=[o.value for o in TaskOutcome],
     outcome_filters=OUTCOME_FILTERS,
     unscored=UNSCORED,
@@ -281,22 +283,26 @@ async def task_row(task_id: UUID, db: AsyncSession = Depends(get_db), viewer: Vi
     return render("_row_only.html", row=row)
 
 
-@router.get("/tasks/{task_id}", response_class=HTMLResponse)
-async def task_page(task_id: UUID, db: AsyncSession = Depends(get_db), viewer: Viewer = Depends(require_viewer)) -> HTMLResponse:
+async def _detail_view(db: AsyncSession, task_id: UUID, viewer: Viewer) -> DetailView:
     detail = await load_task_detail(db, task_id, viewer)
     if detail is None:
         raise HTTPException(status_code=404, detail="task not found")
+    # Only after the access check above: both read rows of a task the viewer was just shown to may see.
+    calls = await load_agent_calls(db, detail)
+    now_passing = await load_now_passing(db, detail)
     # Diff parsing and highlighting is CPU work on agent-written text: off the event loop.
-    return render("task.html", v=await run_in_threadpool(build_detail, detail))
+    return await run_in_threadpool(build_detail, detail, calls, now_passing)
+
+
+@router.get("/tasks/{task_id}", response_class=HTMLResponse)
+async def task_page(task_id: UUID, db: AsyncSession = Depends(get_db), viewer: Viewer = Depends(require_viewer)) -> HTMLResponse:
+    return render("task.html", v=await _detail_view(db, task_id, viewer))
 
 
 @router.get("/tasks/{task_id}/live", response_class=HTMLResponse)
 async def task_live(task_id: UUID, db: AsyncSession = Depends(get_db), viewer: Viewer = Depends(require_viewer)) -> HTMLResponse:
     """The polled part of the detail page. 286 tells htmx to stop polling once the task is terminal."""
-    detail = await load_task_detail(db, task_id, viewer)
-    if detail is None:
-        raise HTTPException(status_code=404, detail="task not found")
-    view = await run_in_threadpool(build_detail, detail)
+    view = await _detail_view(db, task_id, viewer)
     return render("_task_live.html", status_code=200 if view.live else 286, v=view)
 
 

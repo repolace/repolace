@@ -3,7 +3,7 @@
 from datetime import UTC, datetime
 from decimal import Decimal
 
-from repolace_shared.db.models import AGENT_STOP_REASONS
+from repolace_shared.db.models import AGENT_STOP_REASONS, TaskStatus
 
 #: One sentence per `agent_stop_reason`. Keyed on the shared constant by a test,
 #: so a ninth reason added to the schema fails there instead of rendering blank.
@@ -18,6 +18,48 @@ STOP_REASON_GLOSS: dict[str, str] = {
     "max_attempts": "Every attempt was used and the last one still had regressions or collection errors.",
 }
 assert set(STOP_REASON_GLOSS) == set(AGENT_STOP_REASONS)
+
+
+#: What a status badge and the status filter say. The CSS class keeps the enum value.
+STATUS_LABELS: dict[str, str] = {
+    TaskStatus.QUEUED.value: "Queued",
+    TaskStatus.RUNNING.value: "Running",
+    TaskStatus.PR_OPENED.value: "PR opened",
+    TaskStatus.COMPLETED.value: "Completed",
+    TaskStatus.CONFLICTING.value: "Conflicting",
+    TaskStatus.FAILED.value: "Failed",
+}
+assert set(STATUS_LABELS) == {s.value for s in TaskStatus}
+
+#: Readable names for the model ids in `gateway/models.toml` (the API image must not import the gateway),
+#: keyed on the last part of the id `llm_calls.model` stores. Anything else is shown as that part, unchanged.
+MODEL_NAMES: dict[str, str] = {
+    "claude-sonnet-5-5": "Claude Sonnet 5.5",
+    "global.anthropic.claude-sonnet-5-5": "Claude Sonnet 5.5",
+    "claude-haiku-4-5-20251001": "Claude Haiku 4.5",
+    "gemini-3.8-flash": "Gemini 3.8 Flash",
+    "gemini-3.1-pro-preview": "Gemini 3.1 Pro Preview",
+    "MiniMax-M2.5": "MiniMax M2.5",
+    "deepseek-v4-pro-0813": "DeepSeek V4 Pro",
+    "deepseek-v4.1-flash": "DeepSeek V4.1 Flash",
+}
+
+
+def model_name(model_id: str) -> str:
+    tail = model_id.rsplit("/", 1)[-1]
+    return MODEL_NAMES.get(tail, tail)
+
+
+def elapsed(seconds: float | None) -> str:
+    """The Time tile: `45 s`, `4 min 35 s`, `1 h 02 min`."""
+    if seconds is None or seconds < 0:
+        return "\N{EM DASH}"
+    whole = round(seconds)
+    if whole < 60:
+        return f"{whole} s"
+    if whole < 3600:
+        return f"{whole // 60} min {whole % 60:02d} s"
+    return f"{whole // 3600} h {(whole % 3600) // 60:02d} min"
 
 
 def short_id(value: object) -> str:

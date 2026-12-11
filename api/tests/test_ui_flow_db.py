@@ -189,7 +189,7 @@ class TestEnqueue:
                 follow_redirects=True,
             )
         assert response.status_code == 200
-        assert "queued" in response.text and "waiting for a worker" in response.text
+        assert "b-queued" in response.text and "Waiting for a worker" in response.text
 
     async def test_a_blank_branch_falls_back_to_the_default(self, db_session, db_session_factory):
         repo = await seed_repo(db_session, default_branch="trunk")
