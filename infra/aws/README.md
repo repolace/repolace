@@ -96,7 +96,7 @@ The laptop connector must not be running (never two connectors for one tunnel: s
    curl -fsS '<presigned URL>' | docker exec -i repolace-site-db psql -U postgres -d repolace -v ON_ERROR_STOP=1
    aws s3 rm s3://<BackupBucketName>/backups/restore/waitlist.sql      # from your own credentials
    ```
-3. Verify: `curl -I https://repolace.rounakkumarsingh.com/`, `curl https://repolace.rounakkumarsingh.com/healthz` (shows the deployed `sha`),
+3. Verify: `curl -I https://repolace.rounakkumarsingh.com/`, `curl https://repolace.rounakkumarsingh.com/healthz` (shows `"service": "site"` and the deployed `sha`),
    `/benchmark/` loads, and a test signup lands (then delete that one row).
 4. Reboot the instance once and check the site returns without anyone logging in. (Done on 2026-11-14: back in under a minute; see "Reboot test" in `docs/operations.md`.)
 
@@ -131,7 +131,11 @@ The data volume is the state; the instance is disposable. In order of preference
 The stack has termination protection (turn it off deliberately to delete it); the ECR repository, backup bucket and data volume are
 retained when the stack is deleted.
 
-## The app host (`RepolaceAppStack`): written and tested, not deployed
+## The app host (`RepolaceAppStack`)
+
+**Live at https://app-repolace.rounakkumarsingh.com since 2026-12-11.** That day the first deploy succeeded, and sign-in, `repolace-register-installations` and one task
+end to end (a real pull request, #4 on `repolace/demo-config-parser`, about 4.5 minutes) were exercised. **Not yet confirmed or tested:** a
+genuine GitHub webhook delivery, a reboot of the host, a backup restore. **Not yet set up:** Cloudflare rate-limit rules, HSTS.
 
 A second stack, for the real app: the API, the task worker, Postgres, Redis, RabbitMQ and their own Cloudflare Tunnel connector
 on **one VM that is not the site's**. The site host holds no model-provider keys and runs no model-written code; this one holds
@@ -172,14 +176,14 @@ npx aws-cdk synth RepolaceAppStack -c ami_id=ami-... -c app_ami_id=ami-... -c pu
 python -m pytest --noconftest -c /dev/null --rootdir=. tests          # both stacks' tests
 ```
 
-**The host's files** (written and statically tested, **never run on a real instance**):
+**The host's files:**
 
 | File | What it does |
 |---|---|
 | `bootstrap-app.sh` | First boot as root: Docker's apt repository, rootless Docker for the user `repolace`, the three volumes found by id (formatted only when empty), cgroup v2 delegation, the `nft` rule that drops `169.254.169.254` (and the IPv6 address) for that user, then **proof against a real container** (it cannot reach the metadata service; `--memory`/`--pids-limit` work) before it writes `bootstrap.ok`. |
 | `compose.app.yml` | postgres (pgvector), redis, rabbitmq (bind-mounted from the retained data volume), a one-shot `migrate`, `api`, `worker`, `worker-maintenance`, `cloudflared`. No host port. Provider keys reach `worker` only. |
-| `deploy-app.sh` | Run through SSM with a 40-hex sha. Pulls both images, refreshes its files from the new API image, renders the three secrets, starts the stores, runs `alembic upgrade head` **alone**, starts everything, proves the version (the API's `/healthz` carries the build sha, read locally and through the public URL; both workers must run the expected image and be healthy) and rolls back on failure. Refuses to run without `bootstrap.ok`, the metadata block and all three mounts. |
-| `../../.github/workflows/deploy-app.yml` | Test, build both images (amd64), deploy through SSM. Gated by the repository variable `APP_DEPLOY_ENABLED`; the deploy job uses the GitHub environment `production-app`, which **you create with required reviewers** (its OIDC subject is what the deploy role trusts). |
+| `deploy-app.sh` | Run through SSM with a 40-hex sha. Pulls both images, refreshes its files from the new API image, renders the three secrets, starts the stores, runs `alembic upgrade head` **alone**, starts everything, proves the version (the API's `/healthz` carries the build sha and `"service": "app"`, read locally and through the public URL; both workers must run the expected image and be healthy) and rolls back on failure. Refuses to run without `bootstrap.ok`, the metadata block and all three mounts. |
+| `../../.github/workflows/deploy-app.yml` | Test (database tests included, against a Postgres service), build both images (amd64), deploy through SSM. Gated by the repository variable `APP_DEPLOY_ENABLED`; the deploy job uses the GitHub environment `production-app`, which **you create with required reviewers** (its OIDC subject is what the deploy role trusts). |
 
 Secret contents (JSON is not used: each is the text of an env file). `repolace-app-api-env`: the keys of `infra/api.env.example` except
 `DATABASE_URL`, `REDIS_URL` and `CELERY_BROKER_URL` (compose sets those, and `environment:` beats `env_file:`), with `API_BASE_URL` and
@@ -187,14 +191,14 @@ Secret contents (JSON is not used: each is the text of an env file). `repolace-a
 `deploy-app.sh` stops if the API secret holds a model provider key. `repolace-app-tunnel-credentials`: the new tunnel's credentials JSON; the
 tunnel id and hostname are rendered from it and `PUBLIC_URL`, so no tunnel id is in the repository.
 
-Known limits of what is written (each is a thing to watch on the first boot, not a verified fact):
+Known limits (not every statement here has been checked on the live host):
 
 - Migrations must stay **backward compatible with the previous image** (add before you remove). The rollback restarts the previous image against the already migrated schema.
 - The store passwords are generated on the host and kept on the root disk (`/opt/repolace/secrets`). Losing the root disk makes the data volume's stores unreadable even though the volume survives; they are **not yet backed up**. The daily snapshot covers the data volume only.
 - Docker's apt key is trusted as Docker's documentation does (HTTPS and `signed-by`), with no pinned fingerprint.
 - The rootless daemon's data root is on its own 80 GiB ext4 volume; the AppArmor profile that lets `rootlesskit` create a user namespace on Ubuntu 24.04 comes with `docker-ce-rootless-extras` (Docker's troubleshooting page says so; not tested here).
 - The `nft` match is on the owning uid, which holds for rootless Docker's user-space networking (the connection is re-originated by a process of that user). The bootstrap tests it with a real container and stops if a container can still reach the service. It proves three things separately, because on the first boot (2026-12-10) a container's request to the metadata address never reached the host's firewall at all (rootless networking does not forward it, so the rule's counter stays at zero): a container's connections are made by that uid (a temporary counting rule), a container cannot get a token, and the block rule drops and counts a request from a process of that user.
-- The AWS CLI comes from the `aws-cli` snap (linked into `/usr/local/bin`).
+- The AWS CLI comes from the `aws-cli` snap (linked into `/usr/local/bin`). Under SSM it **writes nothing when stdout is redirected to a file**, which left the secret files empty on the first deploy. `deploy-app.sh` pipes the output instead and stops if a secret comes back empty (PR #82). Do the same in any command you run there.
 - **Secret files are root-only** (`api.env`, `worker.env`, `stack.env`: root, 0600). `deploy-app.sh` runs docker as root against the rootless socket, because the task worker holds that socket as the user `repolace`: a takeover of that user could otherwise read every secret by bind-mounting `/opt/repolace`. The one exception is the tunnel credentials (owned by `repolace`, 0400), which `cloudflared` reads as that user. The tunnel credential is therefore reachable from the worker's socket; everything else is not.
 - The metadata block is checked three ways at bootstrap (a session-token request must fail, a positive control must succeed, the rule's own packet counter must be above zero), and again before every deploy. If the rule is missing the user manager, and so the rootless daemon, does not start. `IPAddressDeny` on the user manager is a second layer, unverified.
 - `env_file` values are interpolated by compose: a secret that contains `$` is mangled or rejected. Escape it as `$$` in the secret.
@@ -212,13 +216,22 @@ DOCKER_HOST=unix:///run/user/$(id -u repolace)/docker.sock docker compose -f com
 ```
 
 It covers every installation of the App (`--installation-id N` for one), is safe to run again, and exits 1 if any installation failed. It
-makes nothing visible by itself: each user signs in afterwards, which records the repositories they may see. Tested against fakes only, not
-yet against GitHub or on a host.
+makes nothing visible by itself: each user signs in afterwards, which records the repositories they may see. It was run on the app host on 2026-12-11.
 
 Then set the GitHub App's webhook URL to `<public_url>/github/webhook`, so later changes arrive by themselves, and check that one delivery
 answers 200 (the App's "Advanced" page lists them and can redeliver).
 
-**Public exposure.** The app host makes the API, UI and webhook public on `public_url`, a hostname separate from the site's. The site's hostname must never serve them and must never be added to the app's `UI_ALLOWED_HOSTS`; the app's hostname has one route, the app's own tunnel. Sign-in is required on every repo and task route. A security review of this public surface is in progress; its findings will be linked here when it is done (REVIEW LINK: pending). The limits above and in [docs/security.md](../../docs/security.md) stand: in-memory per-process rate limits, no server-side session revocation within 8 hours, path scrubbing by regex.
+**Public exposure.** The app host makes the API, UI and webhook public on `public_url`, a hostname separate from the site's. The site's hostname must never serve them and must never be added to the app's `UI_ALLOWED_HOSTS`; the app's hostname has one route, the app's own tunnel. Sign-in is required on every repo and task route. A security review was done before the app was exposed; the hardening from it is [PR #79](https://github.com/repolace/repolace/pull/79). The limits above and in [docs/security.md](../../docs/security.md) stand: in-memory per-process rate limits, no server-side session revocation within 8 hours, path scrubbing by regex.
+
+**Open follow-ups:** a per-user disable flag; replay protection for webhook deliveries; a duplicate-task race (two simultaneous requests can both pass the "already queued or running" check); Cloudflare rate-limit rules; HSTS; and the untested items at the top of this section.
+
+**DNS record on the wrong tunnel.** On the first deploy, `cloudflared tunnel route dns` pointed the app's record at the **site** tunnel. This fixed it:
+
+```
+cloudflared --config /dev/null tunnel route dns --overwrite-dns <app tunnel id> <app hostname>
+```
+
+The likely cause, not confirmed, is the local `config.yml` overriding the tunnel argument. `/healthz` now names its service (`site` or `app`) and both deploy scripts check it, so a deploy fails if the other service answers (PR #83).
 
 **First deploy checklist** (the same list is in [docs/operations.md](../../docs/operations.md#the-app-host-public-api-and-ui)):
 
@@ -231,10 +244,9 @@ answers 200 (the App's "Advanced" page lists them and can redeliver).
 7. Set the App's webhook URL to `<public_url>/github/webhook` and check that a delivery answers 200.
 8. Update the App's setup URL and callback URL, and the OAuth callback URL, to `public_url`.
 
-**Not run by the author: `cdk deploy`, anything on a real instance, and whether this account may launch
-EC2 at all** (it had an "account being verified" hold on Bedrock). The prices in the plan were from memory and are to be checked before an approval.
+The prices in the plan were from memory and are to be checked.
 
 ## Honest limits
 
 A single VM is not highly available: recovery is a reboot (everything restarts at boot), a nightly backup and the
-CDK stack. Not run by the author: `cdk deploy`, the user data on a real instance, `deploy.sh` and the workflow end to end.
+CDK stack. Not yet tested on the site host: a restore with rows in the table, a rollback under a real failure.
