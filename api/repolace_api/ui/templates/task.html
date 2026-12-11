@@ -2,6 +2,7 @@
 {% from "_icons.html" import icon %}
 {% set t = v.detail %}
 {% block title %}#{{ t.issue_number }} {{ t.issue_title }} | repolace{% endblock %}
+{% block section %}repos{% endblock %}
 {% block crumbs %}
 <li><a href="/ui/repos">Repositories</a></li>
 <li>{{ t.repo_full_name }}</li>

@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% from "_icons.html" import icon %}
 {% block title %}Tasks | {{ repo.full_name }} | repolace{% endblock %}
+{% block section %}repos{% endblock %}
 {% block crumbs %}
 <li><a href="/ui/repos">Repositories</a></li>
 <li>{{ repo.full_name }}</li>

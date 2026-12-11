@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Account | repolace{% endblock %}
+{% block section %}account{% endblock %}
 {% block crumbs %}<li aria-current="page">Account</li>{% endblock %}
 {% block content %}
 <div class="pagehead"><h1>Account</h1>{% if user %}<span class="mono">{{ user.github_login }}</span>{% endif %}</div>
