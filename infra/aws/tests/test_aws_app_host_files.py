@@ -160,6 +160,14 @@ def test_deploy_proves_the_version_and_rolls_back():
     assert DEPLOY.index("rollback()") < DEPLOY.index('log "starting the app"')
 
 
+def test_a_new_version_must_answer_as_the_right_service_but_a_rollback_need_not():
+    site = (ROOT / "infra/aws/deploy.sh").read_text()
+    assert '! wait_for_version "${sha}" app; then' in DEPLOY
+    assert '! wait_for_sha "${sha}" site; then' in site
+    assert 'wait_for_version "${previous_sha}"; then' in DEPLOY
+    assert 'wait_for_sha "${previous_sha}"; then' in site
+
+
 def test_deploy_never_prunes_every_image():
     code = "\n".join(line for line in DEPLOY.splitlines() if not line.lstrip().startswith("#"))
     assert "prune --all" not in code and "prune -a" not in code, "the sandbox's per-environment images live on the same daemon"

@@ -108,20 +108,25 @@ docker exec -i -e REPOLACE_SITE_PW="${site_pw}" repolace-site-db \
 unset site_pw
 
 # --- 5. Start the new site and the connector, then prove the version ---------------------------------
-site_sha_local() {  # prints the sha the running site container reports, or nothing
+site_sha_local() {  # prints "<sha>/<service>" as the running site container reports it, or nothing
   compose exec -T site python -c \
-    "import json,urllib.request;print(json.load(urllib.request.urlopen('http://localhost:8100/healthz',timeout=3)).get('sha',''))" \
+    "import json,urllib.request;d=json.load(urllib.request.urlopen('http://localhost:8100/healthz',timeout=3));print(d.get('sha',''),d.get('service',''),sep='/')" \
     2>/dev/null || true
 }
 site_sha_public() {
   curl -fsS --max-time 5 "${PUBLIC_URL}/healthz?cb=$(date +%s)" 2>/dev/null \
-    | jq -r '.sha // empty' 2>/dev/null || true
+    | jq -r '"\(.sha // "")/\(.service // "")"' 2>/dev/null || true
 }
-wait_for_sha() {  # wait_for_sha <expected sha>: both the container and the public URL, up to ~2 minutes
-  local want="$1" local_ok="" public_ok=""
+answers() {  # answers "<sha>/<service>": uses `want` and `required` from wait_for_sha
+  [[ "$1" == "${want}/site" || ( -z "${required}" && "$1" == "${want}/" ) ]]
+}
+wait_for_sha() {  # wait_for_sha <expected sha> [service]: both the container and the public URL, up to ~2 minutes
+  # A new version is called with `site` and must say so. A rollback is called without it and also accepts no
+  # service at all: it may land on an image from before /healthz reported one. Another service never passes.
+  local want="$1" required="${2:-}" local_ok="" public_ok=""
   for _ in $(seq 1 24); do
-    [[ "$(site_sha_local)" == "${want}" ]] && local_ok=1
-    [[ "$(site_sha_public)" == "${want}" ]] && public_ok=1
+    answers "$(site_sha_local)" && local_ok=1
+    answers "$(site_sha_public)" && public_ok=1
     if [[ -n "${local_ok}" && -n "${public_ok}" ]]; then
       log "version ${want} confirmed on localhost and at ${PUBLIC_URL}"
       return 0
@@ -149,7 +154,7 @@ rollback() {
 }
 
 log "starting site and cloudflared"
-if ! compose up -d --remove-orphans site cloudflared >/dev/null || ! wait_for_sha "${sha}"; then
+if ! compose up -d --remove-orphans site cloudflared >/dev/null || ! wait_for_sha "${sha}" site; then
   rollback
   exit 1
 fi

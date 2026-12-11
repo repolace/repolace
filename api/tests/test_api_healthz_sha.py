@@ -18,10 +18,10 @@ async def _healthz() -> dict:
 
 async def test_healthz_reports_the_build_sha(monkeypatch):
     monkeypatch.setenv("REPOLACE_GIT_SHA", "a" * 40)
-    assert await _healthz() == {"status": "ok", "sha": "a" * 40}
+    assert await _healthz() == {"status": "ok", "service": "app", "sha": "a" * 40}
 
 
 
 async def test_healthz_reports_unknown_without_a_build_sha(monkeypatch):
     monkeypatch.delenv("REPOLACE_GIT_SHA", raising=False)
-    assert await _healthz() == {"status": "ok", "sha": "unknown"}
+    assert await _healthz() == {"status": "ok", "service": "app", "sha": "unknown"}
