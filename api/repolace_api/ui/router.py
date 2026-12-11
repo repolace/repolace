@@ -40,7 +40,7 @@ from repolace_api.billing_limits import (
     plan_for_user,
     tasks_started_this_month,
 )
-from repolace_api.config import BillingSettings, get_billing_settings
+from repolace_api.config import BillingSettings, UiSettings, get_billing_settings
 from repolace_api.deps import Viewer, get_db, get_github_client, optional_user, require_viewer
 from repolace_api.publisher import TaskPublisher, get_publisher
 from repolace_api.routes.repos import (
@@ -81,6 +81,8 @@ ISSUE_CACHE_SECONDS = 60.0
 #: The picker shows at most this many matches, and says so.
 ISSUE_LIST_LIMIT = 100
 MAX_FORM_BYTES = 16_384
+#: The footer's "Source" and licence links. Here because the templates carry no literal URL.
+SOURCE_URL = "https://github.com/repolace/repolace"
 
 env = Environment(
     loader=FileSystemLoader(_TEMPLATE_DIR),
@@ -90,6 +92,9 @@ env = Environment(
     lstrip_blocks=True,
 )
 env.globals.update(
+    # The website's origin, for the header and footer. A default so every page renders; `mount_ui` sets it from settings.
+    site_url=UiSettings.model_fields["ui_site_url"].default,
+    source_url=SOURCE_URL,
     statuses=[s.value for s in TaskStatus],
     outcomes=[o.value for o in TaskOutcome],
     outcome_filters=OUTCOME_FILTERS,

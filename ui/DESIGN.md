@@ -180,7 +180,7 @@ Build note: `tasks.patch_diff` is raw unified diff text, so the server must pars
 
 ## 3. Pages
 
-Shared shell (`base.html`): `<header class="topbar">` (brand mark + "repolace", breadcrumbs, spacer, primary action), `<main class="wrap">`. One `<html data-theme>`; the theme class lives on the root so every fragment inherits it with no client state. All times: `<time datetime="ISO" title="ISO">` with a relative label; the title attribute is the absolute time.
+Shared shell (`base.html`): `<header class="topbar">` (the website's header: text wordmark, Repositories, Benchmark, Docs, Account, theme button; its CSS is copied from `site.css` between the `chrome:start`/`chrome:end` markers), a `.subbar` row (breadcrumbs, spacer, primary action), `<main class="wrap">`, then the website's footer. One `<html data-theme>`; the theme class lives on the root so every fragment inherits it with no client state. All times: `<time datetime="ISO" title="ISO">` with a relative label; the title attribute is the absolute time.
 
 Route scheme (UI router, HTML; JSON API from plan section 4 stays UUID-keyed): the prototype uses `acme/ledger` slugs, so UI pages resolve `owner/name` to the repo and use the task UUID for tasks.
 
