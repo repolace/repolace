@@ -1,10 +1,6 @@
-/* Documentation pages. The tokens, fonts, top bar, menu and footer rule come from the benchmark report's stylesheet,
+/* Documentation pages. The tokens, fonts, header and footer come from the benchmark report's stylesheet,
    so the pages cannot drift from it; this file defines no shared token and adds only the docs layout. */
 @import url("/benchmark/style.css");
-
-.footrow { display: flex; flex-wrap: wrap; gap: 0.6rem 2rem; justify-content: space-between; }
-footer.foot nav { display: flex; gap: 0.4rem 1.2rem; flex-wrap: wrap; }
-footer.foot p { margin: 0; }
 
 /* ---------- layout ---------- */
 .doc-wrap { display: grid; grid-template-columns: 15rem minmax(0, 1fr); column-gap: clamp(2rem, 5vw, 4.5rem); max-width: 78rem; margin: 0 auto; padding: 2.2rem var(--gutter) 0; align-items: start; }

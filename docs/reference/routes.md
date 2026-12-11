@@ -57,6 +57,7 @@ FastAPI also serves `/docs`, `/redoc` and `/openapi.json` on this app.
 | mount | /retrieval-benchmark/* | static files | api/repolace_api/site/app.py |
 | GET | /robots.txt | robots | api/repolace_api/site/app.py |
 | GET | /sign-in | sign_in | api/repolace_api/site/app.py |
+| GET | /source | source | api/repolace_api/site/app.py |
 | GET | /terms | terms | api/repolace_api/site/app.py |
 | GET | /waitlist | waitlist_form | api/repolace_api/site/app.py |
 | POST | /waitlist | waitlist_submit | api/repolace_api/site/app.py |

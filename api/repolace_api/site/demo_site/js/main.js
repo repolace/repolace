@@ -1,5 +1,5 @@
 // Page assembly: the whole page is drawn from data/demo.json.
-import { $, el, initTheme } from "/benchmark/js/core.js";
+import { $, el, initTheme, initNavSpy } from "/benchmark/js/core.js";
 import { loadDemo, loadHandCheck } from "./data.js";
 import { hero, handCheck, videoRun, issue, stages, tests, diff, calls, links } from "./render.js";
 import { initWalkthrough } from "./walkthrough.js";
@@ -24,6 +24,7 @@ async function main() {
   videoRun(d);
   handCheck(await loadHandCheck());
   initWalkthrough();
+  initNavSpy();
 }
 
 main().catch((e) => console.error(e));

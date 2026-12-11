@@ -120,41 +120,55 @@ code, .mono { font-family: var(--mono); font-size: 0.86em; font-variant-numeric:
 .skip { position: absolute; left: var(--gutter); top: -4rem; background: var(--ink); color: var(--page); padding: 0.5rem 0.9rem; border-radius: 6px; z-index: 50; }
 .skip:focus { top: 0.5rem; }
 
-/* ---------- top bar ---------- */
-.topbar {
-  position: sticky; top: 0; z-index: 30;
-  display: flex; align-items: center; gap: 1.25rem;
-  padding: 0.6rem var(--gutter);
-  background: color-mix(in srgb, var(--page) 88%, transparent);
-  backdrop-filter: blur(10px);
-  border-bottom: 1px solid var(--border);
-  font-size: 0.875rem;
-}
-.topbar .mark { color: var(--ink); text-decoration: none; white-space: nowrap; display: inline-flex; align-items: baseline; gap: 0.45rem; }
-.topbar .mark .wm { font-family: var(--serif); font-weight: 560; font-size: 1.4rem; line-height: 1; letter-spacing: -0.01em; font-variation-settings: "opsz" 72; }
-.topbar .mark .wm-sub { font-size: 0.8125rem; color: var(--ink-2); }
-.topbar nav { display: flex; gap: 0.2rem; margin-left: auto; overflow: hidden; }
-.topbar nav a { color: var(--ink-2); text-decoration: none; padding: 0.35rem 0.6rem; border-radius: 6px; white-space: nowrap; min-height: 24px; }
-.topbar nav a:hover { background: var(--wash); color: var(--ink); }
-.topbar nav a[aria-current="true"] { color: var(--ink); background: var(--wash); }
-.iconbtn {
-  display: inline-grid; place-items: center; width: 36px; height: 36px;
-  background: transparent; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; color: var(--ink-2);
-}
+/* chrome:start */
+/* ---------- header and footer, the same on every page. Self-contained so it can be copied into the benchmark and
+   app stylesheets: it needs only the shared tokens, and uses no class from the rest of this file. ---------- */
+.topbar, .topbar *, .foot, .foot * { box-sizing: border-box; }
+.topbar { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 0.75rem; min-height: 3.75rem; padding: 0.6rem var(--gutter); background: color-mix(in srgb, var(--page) 88%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); font: 400 0.9375rem/1.5 var(--sans); }
+.topbar .mark { font-family: var(--serif); font-weight: 560; font-size: 1.4rem; line-height: 1; letter-spacing: -0.01em; font-variation-settings: "opsz" 72; color: var(--ink); text-decoration: none; white-space: nowrap; }
+.topnav { display: flex; gap: 0.2rem; margin-left: 1.25rem; margin-right: auto; }
+.topnav a { color: var(--ink-2); text-decoration: none; padding: 0.35rem 0.7rem; border-radius: 6px; }
+.topnav a:hover { background: var(--wash); color: var(--ink); }
+.topnav a[aria-current="page"] { color: var(--ink); background: var(--wash); }
+.iconbtn { display: inline-grid; place-items: center; flex: none; width: 36px; height: 36px; padding: 0; background: transparent; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; color: var(--ink-2); }
 .iconbtn:hover { background: var(--wash); color: var(--ink); }
 .iconbtn svg { width: 18px; height: 18px; }
-.menu { display: none; margin-left: auto; position: relative; }
-.menu summary { list-style: none; cursor: pointer; padding: 0.4rem 0.7rem; border: 1px solid var(--border); border-radius: 8px; color: var(--ink-2); }
+.topbar .signin { display: inline-flex; align-items: center; min-height: 36px; padding: 0 0.95rem; border-radius: 8px; background: #1d5bd0; color: #fff; font-weight: 500; font-size: 0.875rem; line-height: 1; text-decoration: none; white-space: nowrap; }
+.topbar .signin:hover { background: #174aab; }
+.signin-more { white-space: pre; }
+.menu { display: none; position: relative; margin-left: auto; }
+.menu summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; min-height: 36px; padding: 0 0.7rem; border: 1px solid var(--border); border-radius: 8px; color: var(--ink-2); }
 .menu summary::-webkit-details-marker { display: none; }
-.menu .panel { position: absolute; right: 0; top: calc(100% + 6px); min-width: 15rem; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow); padding: 0.4rem; display: grid; }
-.menu .panel a { padding: 0.55rem 0.7rem; color: var(--ink); text-decoration: none; border-radius: 6px; }
-.menu .panel a:hover { background: var(--wash); }
-@media (max-width: 860px) {
-  .topbar { position: static; }
-  .topbar nav { display: none; }
-  .menu { display: block; }
-  .topbar .iconbtn { margin-left: 0; }
+.menu-list { position: absolute; right: 0; top: calc(100% + 6px); display: grid; min-width: 14rem; padding: 0.4rem; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow); }
+.menu-list a { padding: 0.6rem 0.75rem; color: var(--ink); text-decoration: none; border-radius: 6px; }
+.menu-list a:hover, .menu-list a[aria-current="page"] { background: var(--wash); }
+/* On a phone the menu replaces the links; it sits left of the theme button, so its list is anchored past both buttons. */
+@media (max-width: 700px) { .topbar { gap: 0.5rem; } .topnav { display: none; } .menu { display: block; position: static; } .menu-list { right: var(--gutter); top: calc(100% - 4px); } }
+/* The narrowest phones: the button reads "Sign in" so the bar stays on one line. */
+@media (max-width: 480px) { .topbar .signin { padding: 0 0.75rem; } .signin-more { display: none; } }
+.foot { margin-top: clamp(4rem, 9vw, 8rem); padding: 2rem 0 4rem; border-top: 1px solid var(--border); color: var(--ink-2); font: 400 0.875rem/1.62 var(--sans); }
+.footrow { display: flex; flex-wrap: wrap; gap: 0.8rem 2rem; justify-content: space-between; width: 100%; max-width: 78rem; margin: 0 auto; padding: 0 var(--gutter); }
+.foot p { margin: 0; }
+.foot a { color: var(--ink-2); text-underline-offset: 0.18em; }
+.foot a:hover { color: var(--ink); }
+.foot nav { display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; }
+@media print { .topbar { display: none !important; } }
+/* chrome:end */
+
+/* ---------- section links of a report: a second bar under the header, and the one that sticks ---------- */
+.topbar:has(+ .subnav) { position: relative; } /* not static: the phone menu's list is positioned against the header */
+.subnav {
+  position: sticky; top: 0; z-index: 25; /* under the header's open menu (30), over the run filter (20) */
+  display: flex; align-items: center; gap: 0.2rem; height: var(--nav-h);
+  padding: 0 var(--gutter); overflow-x: auto; scrollbar-width: none;
+  background: color-mix(in srgb, var(--page) 88%, transparent); backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border); font-size: 0.875rem;
 }
+.subnav a { flex: none; color: var(--ink-2); text-decoration: none; padding: 0.35rem 0.6rem; border-radius: 6px; white-space: nowrap; }
+.subnav a:hover { background: var(--wash); color: var(--ink); }
+.subnav a[aria-current="true"] { color: var(--ink); background: var(--wash); }
+/* On a narrow screen the row scrolls sideways and does not stick: the run filter takes the top of the window. */
+@media (max-width: 860px) { .subnav { position: static; height: 48px; } }
 
 /* ---------- layout ---------- */
 .wrap { width: 100%; max-width: 78rem; margin: 0 auto; padding: 0 var(--gutter); }
@@ -391,7 +405,8 @@ ul.plain li { margin-bottom: 0.5em; }
 .downloads a { border: 1px solid var(--axis); padding: 0.4rem 0.9rem; border-radius: 999px; text-decoration: none; color: var(--ink); font-size: 0.875rem; min-height: 32px; display: inline-flex; align-items: center; }
 .downloads a:hover { background: var(--wash); }
 pre.cmd { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 0.9rem 1.1rem; overflow-x: auto; font-size: 0.8125rem; max-width: 56rem; }
-footer.foot { margin-top: clamp(4rem, 9vw, 8rem); padding: 2rem 0 4rem; border-top: 1px solid var(--border); color: var(--ink-2); font-size: 0.875rem; }
+.colophon { margin-top: clamp(4rem, 9vw, 8rem); padding-top: 2rem; border-top: 1px solid var(--border); color: var(--ink-2); font-size: 0.875rem; }
+main:has(.colophon) + .foot { margin-top: 2rem; }
 .tip {
   position: fixed; z-index: 60; pointer-events: none; background: var(--ink); color: var(--page); border-radius: 8px; padding: 0.5rem 0.7rem;
   font-size: 0.8125rem; line-height: 1.4; max-width: 18rem; box-shadow: var(--shadow); opacity: 0; transition: opacity 120ms; }
@@ -402,4 +417,4 @@ footer.foot { margin-top: clamp(4rem, 9vw, 8rem); padding: 2rem 0 4rem; border-t
 html.js .nojs { display: none; }
 .err { padding: 0.8rem 1rem; border: 1px solid var(--axis); border-radius: 10px; color: var(--ink-2); font-size: 0.875rem; }
 .sel { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 0.35rem 0.6rem; font-size: 0.8125rem; color: var(--ink); min-height: 32px; }
-@media print { .topbar, .filterbar, .fig-tools, .menu { display: none !important; } .rise { opacity: 1 !important; transform: none !important; } }
+@media print { .topbar, .subnav, .filterbar, .fig-tools, .menu { display: none !important; } .rise { opacity: 1 !important; transform: none !important; } }

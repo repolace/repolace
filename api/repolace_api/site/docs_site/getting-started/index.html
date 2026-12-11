@@ -22,28 +22,27 @@
 <body>
 <a class="skip" href="#main">Skip to the page</a>
 <header class="topbar">
-  <a class="mark" href="/" title="repolace home"><span class="wm">repolace</span> <span class="wm-sub">docs</span></a>
-  <nav aria-label="Site">
-    <a href="/">Home</a>
+  <a class="mark" href="/" aria-label="repolace home">repolace</a>
+  <nav class="topnav" aria-label="Primary">
+    <a href="/">Overview</a>
     <a href="/benchmark/">Benchmark</a>
-    <a href="/pricing">Pricing</a>
-    <a href="/documentation/" aria-current="true">Docs</a>
+    <a href="/documentation/" aria-current="page">Docs</a>
   </nav>
   <details class="menu">
     <summary>Menu</summary>
-    <div class="panel">
-      <a href="/">Home</a>
+    <div class="menu-list">
+      <a href="/">Overview</a>
       <a href="/benchmark/">Benchmark</a>
-      <a href="/retrieval-benchmark/">Retrieval benchmark</a>
+      <a href="/documentation/" aria-current="page">Docs</a>
       <a href="/demo/">Demo</a>
       <a href="/pricing">Pricing</a>
       <a href="/waitlist">Join the waitlist</a>
-      <a href="/documentation/">Documentation</a>
     </div>
   </details>
   <button class="iconbtn" id="theme" type="button" aria-label="Switch colour theme" title="Switch colour theme">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7Z"/></svg>
   </button>
+  <a class="signin" href="/sign-in">Sign in<span class="signin-more"> with GitHub</span></a>
 </header>
 <div class="doc-wrap">
   <aside class="doc-side">
@@ -303,9 +302,9 @@ uv run --all-packages pytest -m docker                        # needs the Docker
   </main>
 </div>
 <footer class="foot">
-  <div class="wrap footrow">
-    <p>repolace is in early access. Python repositories only, for now. Open source under the <a href="https://github.com/repolace/repolace/blob/main/LICENSE">MIT licence</a>.</p>
-    <nav aria-label="Footer"><a href="/">Home</a><a href="/pricing">Pricing</a><a href="/waitlist">Waitlist</a><a href="/benchmark/">Benchmark</a><a href="/retrieval-benchmark/">Retrieval benchmark</a><a href="/demo/">Demo</a><a href="/documentation/">Docs</a><a href="https://github.com/repolace/repolace">Source</a></nav>
+  <div class="footrow">
+    <p>repolace is in early access. Python repositories only, for now. Open source under the MIT licence.</p>
+    <nav aria-label="Footer"><a href="/">Overview</a><a href="/benchmark/">Benchmark</a><a href="/documentation/">Docs</a><a href="/demo/">Demo</a><a href="/pricing">Pricing</a><a href="/waitlist">Waitlist</a><a href="/source">Source</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav>
   </div>
 </footer>
 <script src="/documentation/docs.js" defer></script>

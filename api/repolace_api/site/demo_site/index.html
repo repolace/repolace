@@ -22,36 +22,36 @@
 <a class="skip" href="#main">Skip to the replay</a>
 
 <header class="topbar">
-  <a class="mark" href="/" title="repolace home"><span class="wm">repolace</span> <span class="wm-sub">demo</span></a>
-  <nav aria-label="Sections">
-    <a href="#issue">Issue</a>
-    <a href="#stages">Stages</a>
-    <a href="#tests">Tests</a>
-    <a href="#diff">Diff</a>
-    <a href="#calls">Cost</a>
-    <a href="#clips">Video</a>
+  <a class="mark" href="/" aria-label="repolace home">repolace</a>
+  <nav class="topnav" aria-label="Primary">
+    <a href="/">Overview</a>
     <a href="/benchmark/">Benchmark</a>
+    <a href="/documentation/">Docs</a>
   </nav>
   <details class="menu">
-    <summary>Sections</summary>
-    <div class="panel">
-      <a href="#disclosure">Read this first</a>
-      <a href="#issue">The issue</a>
-      <a href="#stages">The stages</a>
-      <a href="#tests">The tests</a>
-      <a href="#diff">The change</a>
-      <a href="#calls">Model calls and cost</a>
-      <a href="#clips">Video</a>
-      <a href="#scope">What this is and is not</a>
-      <a href="#links">Links</a>
-      <a href="/benchmark/">Benchmark report</a>
-      <a href="/">Home</a>
+    <summary>Menu</summary>
+    <div class="menu-list">
+      <a href="/">Overview</a>
+      <a href="/benchmark/">Benchmark</a>
+      <a href="/documentation/">Docs</a>
+      <a href="/demo/" aria-current="page">Demo</a>
+      <a href="/pricing">Pricing</a>
+      <a href="/waitlist">Join the waitlist</a>
     </div>
   </details>
   <button class="iconbtn" id="theme" type="button" aria-label="Switch colour theme" title="Switch colour theme">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7Z"/></svg>
   </button>
+  <a class="signin" href="/sign-in">Sign in<span class="signin-more"> with GitHub</span></a>
 </header>
+<nav class="subnav" aria-label="Sections">
+  <a href="#issue">Issue</a>
+  <a href="#stages">Stages</a>
+  <a href="#tests">Tests</a>
+  <a href="#diff">Diff</a>
+  <a href="#calls">Cost</a>
+  <a href="#clips">Video</a>
+</nav>
 
 <main id="main">
   <div class="wrap">
@@ -169,13 +169,20 @@
       </ul>
     </section>
 
-    <footer class="foot">
+    <div class="colophon">
       <p>Data: <a href="data/demo.json">data/demo.json</a>, checked against <a href="data/demo.schema.json">data/demo.schema.json</a>. It holds counts and the diff, never test names, paths, logins or timestamps finer than a day.</p>
       <p>Fonts: Fraunces, Geist and Geist Mono under the SIL Open Font License (see <a href="/benchmark/fonts/LICENSE-Fraunces.txt">licences</a>).</p>
-      <p><a href="/">repolace home</a> · <a href="/benchmark/">Benchmark</a> · <a href="/retrieval-benchmark/">Retrieval</a> · <a href="/pricing">Pricing</a> · <a href="/waitlist">Join the waitlist</a> · <a href="/documentation/">Docs</a> · <a href="https://github.com/repolace/repolace">Source</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></p>
-    </footer>
+      <p><a href="/retrieval-benchmark/">Retrieval benchmark</a> · <a href="https://github.com/repolace/repolace">Source</a></p>
+    </div>
   </div>
 </main>
+
+<footer class="foot">
+  <div class="footrow">
+    <p>repolace is in early access. Python repositories only, for now. Open source under the MIT licence.</p>
+    <nav aria-label="Footer"><a href="/">Overview</a><a href="/benchmark/">Benchmark</a><a href="/documentation/">Docs</a><a href="/demo/">Demo</a><a href="/pricing">Pricing</a><a href="/waitlist">Waitlist</a><a href="/source">Source</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav>
+  </div>
+</footer>
 
 <script defer type="module" src="js/main.js"></script>
 </body>

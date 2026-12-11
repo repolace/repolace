@@ -68,7 +68,8 @@ async def test_assets_and_internal_links_resolve_to_served_files_and_real_anchor
             for target in targets:
                 url, _, fragment = target.partition("#")
                 resp = await c.get(url.split("?")[0])
-                assert resp.status_code == 200, f"{path.relative_to(DOCS_SITE)} links to {target}"
+                expected = 303 if url in ("/sign-in", "/source") else 200  # redirects: to the app, and to GitHub
+                assert resp.status_code == expected, f"{path.relative_to(DOCS_SITE)} links to {target}"
                 if fragment and url.startswith("/documentation/") and url.endswith("/"):
                     page = DOCS_SITE / url.removeprefix("/documentation/") / "index.html"
                     assert fragment in ids(page), f"{path.relative_to(DOCS_SITE)}: no #{fragment} in {url}"

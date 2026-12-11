@@ -171,6 +171,11 @@ def create_site_app(
         target = f"{settings.site_app_url}/ui/repos" if settings.site_app_url else "/waitlist"
         return RedirectResponse(target, status_code=303)
 
+    @app.get("/source", include_in_schema=False)
+    async def source() -> RedirectResponse:
+        # The footer links here because the static report pages carry no external URL.
+        return RedirectResponse("https://github.com/repolace/repolace", status_code=303)
+
     @app.get("/waitlist/thanks", include_in_schema=False)
     async def waitlist_thanks(request: Request) -> Response:
         return page(request, "waitlist_thanks.html")

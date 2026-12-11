@@ -315,3 +315,10 @@ async def test_the_header_offers_sign_in_and_the_footer_keeps_the_other_pages():
     menu = header[header.index('class="menu-list"') : header.index("</details>")]
     for link in ('href="/pricing"', 'href="/demo/"', 'href="/waitlist"'):
         assert link in menu and link in footer, link
+
+
+async def test_the_footer_links_to_the_source_through_a_local_redirect():
+    async with site_client() as client:
+        assert 'href="/source"' in (await client.get("/")).text
+        resp = await client.get("/source")
+    assert (resp.status_code, resp.headers["location"]) == (303, "https://github.com/repolace/repolace")
