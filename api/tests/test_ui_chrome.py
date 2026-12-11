@@ -8,7 +8,7 @@ import pytest
 from fastapi import FastAPI
 from repolace_api.config import UiSettings
 from repolace_api.ui import STATIC_DIR, mount_ui
-from repolace_api.ui.router import env, error_page
+from repolace_api.ui.router import SOURCE_URL, env, error_page
 
 SITE_DIR = Path(__file__).resolve().parents[1] / "repolace_api" / "site"
 DEFAULT_SITE = "https://repolace.rounakkumarsingh.com"
@@ -68,9 +68,10 @@ def test_the_header_links_to_the_apps_pages_and_the_websites():
 def test_the_footer_has_the_same_links_as_the_websites():
     html = error_page(404, "Not found.").body.decode()
     website = (SITE_DIR / "templates" / "base.html").read_text()
-    # The website writes its own pages as paths; from the app they need its address.
+    # The website writes its own pages as paths; from the app they need its address. Its `/source` is a redirect
+    # to GitHub (its report pages carry no external URL); the app links there directly.
     expected = [
-        (f"{DEFAULT_SITE}{href}" if href.startswith("/") else href, text)
+        (SOURCE_URL if href == "/source" else f"{DEFAULT_SITE}{href}", text)
         for href, text in links(website, '<nav aria-label="Footer">')
     ]
     assert len(expected) == 9
