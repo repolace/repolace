@@ -284,6 +284,22 @@ class TestNewTaskButton:
             tasks_page = (await c.get(f"/ui/repos/{readable.id}/tasks")).text
             own_page = (await c.get(f"/ui/repos/{writable.id}/tasks")).text
         assert f"/ui/repos/{writable.id}/tasks/new" in listing
-        assert f"/ui/repos/{readable.id}/tasks/new" not in listing and "read only" in listing
+        assert f"/ui/repos/{readable.id}/tasks/new" not in listing and ">Read only</span>" in listing
+        assert "You need push access to start a task" in listing
         assert f"/ui/repos/{readable.id}/tasks/new" not in tasks_page and "needs push access" in tasks_page
         assert f"/ui/repos/{writable.id}/tasks/new" in own_page
+
+
+class TestRepoListLastTask:
+    async def test_a_hidden_repository_and_its_tasks_never_appear(self, db_session, db_session_factory):
+        mine = await seed_repo(db_session)
+        hidden = await seed_repo(db_session, github_repo_id=100, name="secret", full_name="acme/secret")
+        await seed_task(db_session, mine, issue_number=11)
+        await seed_task(db_session, hidden, issue_number=4242, status=TaskStatus.PR_OPENED)
+        user = await seed_user(db_session)
+        await grant(db_session, user, mine.github_repo_id)
+        async with client(app_with_access(db_session_factory), user) as c:
+            listing = (await c.get("/ui/repos")).text
+        assert "issue #11" in listing and "1 connected through your GitHub App" in listing
+        assert "acme/secret" not in listing and str(hidden.id) not in listing
+        assert "#4242" not in listing and "p-pr_opened" not in listing
