@@ -33,6 +33,9 @@
   --container: 1184px;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
   --stage: #0d0d0d;
+  --ok: #16723a;
+  --box: #0b0b0b;
+  --box-edge: #0b0b0b;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -54,6 +57,9 @@
     --primary-hover: #174aab;
     --on-primary: #ffffff;
     --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px -12px rgba(0, 0, 0, 0.7);
+    --ok: #5fc98a;
+    --box: #1a1a19;
+    --box-edge: #383835;
   }
 }
 :root[data-theme="dark"] {
@@ -75,6 +81,9 @@
   --primary-hover: #174aab;
   --on-primary: #ffffff;
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px -12px rgba(0, 0, 0, 0.7);
+  --ok: #5fc98a;
+  --box: #1a1a19;
+  --box-edge: #383835;
 }
 
 /* ---------- base ---------- */
@@ -162,77 +171,13 @@ h3 { font-family: var(--sans); font-weight: 600; font-size: 1.0625rem; letter-sp
 .lede { font-size: 1.1875rem; line-height: 1.55; color: var(--ink-2); max-width: 42rem; }
 .fine { font-size: 0.875rem; color: var(--ink-2); max-width: 44rem; }
 
-/* ---------- hero ---------- */
-.hero { padding: clamp(2.5rem, 6vw, 5.5rem) 0 0; display: grid; grid-template-columns: minmax(0, 1.04fr) minmax(0, 1fr); gap: clamp(2rem, 4.5vw, 4.5rem); align-items: center; }
-.hero h1, .pagehead h1 { font-family: var(--serif); font-weight: 560; font-size: clamp(2.35rem, 6.4vw, 5.4rem); line-height: 1.08; max-width: 19ch; }
-.hero h1 { font-size: clamp(2.35rem, 4.1vw, 3.9rem); max-width: none; }
-@media (max-width: 1060px) { .hero { grid-template-columns: minmax(0, 1fr); } .hero h1 { font-size: clamp(2.35rem, 7.4vw, 4.6rem); max-width: 16ch; } }
-
-/* ---------- the stage: the one dark surface on the page, holding the hero loop ---------- */
-.stage { margin: 0; min-width: 0; }
-.stage video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; background: var(--stage); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow), 0 28px 60px -34px rgba(11, 11, 11, 0.55); cursor: pointer; }
-.stage figcaption { display: flex; align-items: flex-start; gap: 0.9rem; margin-top: 0.8rem; font-size: 0.875rem; line-height: 1.5; color: var(--ink-2); }
-.vbtn { flex: none; font: 500 0.8125rem/1 var(--sans); min-height: 32px; padding: 0 0.9rem; border-radius: 999px; border: 1px solid var(--axis); background: var(--surface); color: var(--ink); cursor: pointer; transition: border-color 160ms var(--ease); }
-.vbtn:hover { border-color: var(--ink-2); }
-.hero .sub { margin-top: 1.5rem; max-width: 40rem; font-size: 1.1875rem; color: var(--ink-2); }
+/* ---------- page heads ---------- */
+.pagehead h1 { font-family: var(--serif); font-weight: 560; line-height: 1.08; max-width: 19ch; }
 .cta { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 2rem; }
-.hero .fine { margin-top: 1.4rem; }
-.ln { display: block; }
 .plans + .fine { margin-top: 1.4rem; }
 .pagehead { padding: clamp(2.5rem, 7vw, 5rem) 0 0; }
 .pagehead h1 { font-size: clamp(2.1rem, 5vw, 3.9rem); }
 .pagehead .lede { margin-top: 1.2rem; }
-
-/* ---------- steps ---------- */
-.steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0 1.6rem; margin-top: 1.6rem; }
-.steps li { border-top: 1px solid var(--axis); padding-top: 0.9rem; }
-.steps .n { display: block; font-family: var(--serif); font-weight: 560; font-size: 2.6rem; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: lining-nums; margin-bottom: 0.7rem; }
-.steps p { font-size: 0.9375rem; color: var(--ink-2); margin: 0; }
-@media (max-width: 1060px) { .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem 1.6rem; } }
-@media (max-width: 700px) { .steps { grid-template-columns: 1fr; } }
-
-/* ---------- number strip ---------- */
-.kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 1.6rem 2.4rem; margin: 1.6rem 0 0; max-width: 62rem; }
-.kv > div { border-top: 1px solid var(--axis); padding-top: 0.6rem; }
-.kv dt { font-size: 0.875rem; color: var(--ink-2); }
-.kv dd { margin: 0.2rem 0 0; font-family: var(--serif); font-size: clamp(2.2rem, 4vw, 3.2rem); font-weight: 560; line-height: 1.05; letter-spacing: -0.015em; font-variant-numeric: lining-nums proportional-nums; }
-.kv dd small { display: block; margin-top: 0.35rem; font-family: var(--sans); font-size: 0.875rem; line-height: 1.4; color: var(--ink-2); font-weight: 400; letter-spacing: 0; }
-.kv.four { grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); max-width: none; }
-
-/* ---------- the receipt of one run: label, value, what the value means ---------- */
-.ledger { margin: 0.4rem 0 0; max-width: 42rem; border-bottom: 1px solid var(--axis); }
-.ledger > div { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); gap: 0 1.2rem; border-top: 1px solid var(--axis); padding: 0.8rem 0 0.85rem; }
-.ledger dt { font: 500 0.8125rem/1.9 var(--mono); color: var(--ink-2); }
-.ledger dd { margin: 0; font-size: 1.125rem; font-weight: 500; line-height: 1.4; font-variant-numeric: lining-nums tabular-nums; }
-.ledger dd small { display: block; margin-top: 0.15rem; font-size: 0.875rem; font-weight: 400; color: var(--ink-2); }
-@media (max-width: 560px) { .ledger > div { grid-template-columns: 1fr; } .ledger dt { line-height: 1.4; margin-bottom: 0.2rem; } }
-
-/* ---------- the tally: one mark per benchmark run. Shape carries the meaning, not colour ---------- */
-.tally { margin: 1.8rem 0 0; max-width: 62rem; }
-.tally ol { display: grid; grid-template-columns: repeat(27, minmax(0, 1fr)); gap: 5px; max-width: 46rem; }
-.tally li, .tally i { aspect-ratio: 1; border-radius: 3px; border: 1.5px solid var(--ink); }
-.tally .t-pass { background: var(--ink); }
-.tally .t-fail { background: transparent; }
-.tally .t-lost { border-style: dashed; border-color: var(--ink-2); background: linear-gradient(135deg, transparent 44%, var(--ink-2) 44%, var(--ink-2) 56%, transparent 56%); }
-.tally figcaption { display: flex; flex-wrap: wrap; gap: 0.4rem 1.6rem; margin-top: 0.9rem; font-size: 0.875rem; color: var(--ink-2); }
-.tally figcaption span { display: inline-flex; align-items: center; gap: 0.5rem; }
-.tally i { display: inline-block; width: 0.8rem; flex: none; }
-@media (max-width: 560px) { .tally ol { grid-template-columns: repeat(18, minmax(0, 1fr)); gap: 4px; } }
-.tally + .kv { margin-top: 2.2rem; }
-
-/* ---------- callouts ---------- */
-.caveat { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.1rem 1.25rem; margin-top: 1.8rem; max-width: 52rem; font-size: 0.9375rem; }
-.caveat p:last-child { margin-bottom: 0; }
-.tag { display: inline-block; font-size: 0.75rem; font-weight: 600; padding: 0.15rem 0.6rem; border-radius: 999px; background: var(--wash); color: var(--ink); border: 1px solid var(--axis); margin-bottom: 0.55rem; }
-.tag.solid { background: var(--ink); color: var(--page); border-color: var(--ink); }
-
-/* ---------- numbered points ---------- */
-.points { counter-reset: p; max-width: 62rem; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 3.5rem; }
-@media (max-width: 860px) { .points { grid-template-columns: minmax(0, 1fr); max-width: 42rem; } }
-.points li { counter-increment: p; display: grid; grid-template-columns: 2.4rem minmax(0, 1fr); gap: 0 0.6rem; border-top: 1px solid var(--axis); padding: 1rem 0 1.1rem; }
-.points li::before { content: counter(p, decimal-leading-zero); font: 500 0.8125rem/1.9 var(--mono); color: var(--ink-2); }
-.points p { margin: 0; font-size: 0.9375rem; color: var(--ink-2); }
-.points h3 { font-size: 1.125rem; }
 
 /* ---------- plans ---------- */
 .plans { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; margin-top: 2.2rem; }
@@ -269,18 +214,87 @@ h3 { font-family: var(--sans); font-weight: 600; font-size: 1.0625rem; letter-sp
 .hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
 .formerr { color: var(--ink); background: var(--wash); border: 1px solid var(--axis); border-radius: 8px; padding: 0.6rem 0.8rem; font-weight: 500; margin-bottom: 1rem; }
 
-/* ---------- closing: the ask beside its form ---------- */
-.closing { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 40rem); gap: 2rem clamp(2rem, 5vw, 5rem); align-items: start; }
-.closing .signup { margin-top: 0.4rem; }
-.closing .fine { margin-top: 1.2rem; }
-@media (max-width: 1060px) { .closing { grid-template-columns: minmax(0, 1fr); } }
+/* ---------- the landing page. Everything is scoped to .home: /pricing and /waitlist share the form and the global h2 ---------- */
+.home h2 { font-size: 36px; line-height: 1.55; letter-spacing: normal; max-width: none; margin: 0; }
+.home p { margin: 0; }
+.home h1, .home h2, .home p { text-wrap: wrap; }
+.home h3 { font-size: 1rem; line-height: 1.55; letter-spacing: normal; margin: 0; }
+.home .hero { display: flex; flex-wrap: wrap; gap: 48px; align-items: center; padding: 88px 0; }
+.hero-copy { flex: 1 1 460px; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 24px; }
+.hero h1 { font-size: clamp(2.35rem, 9vw, 58px); line-height: 1.08; }
+.hero .sub { max-width: 34em; font-size: 1.1875rem; color: var(--ink-2); }
+.hero .cta { margin: 0; gap: 12px; }
+.hero .btn-lg { padding-block: 12px; }
+.hero .btn:not(.btn-dark) { background: transparent; }
+
+/* the one real run: every value comes from the demo page's data file */
+/* 438px is the drawing's 380px of content plus its padding and border */
+.run { flex: 1 1 438px; min-width: 0; border-radius: 14px; padding: 28px; display: flex; flex-direction: column; gap: 16px; }
+.home .run-where { font: 400 0.8125rem/1.55 var(--mono); color: var(--ink-2); overflow-wrap: anywhere; }
+.run-where a { color: inherit; text-decoration-color: var(--border-strong); }
+.home .run h2 { font-weight: 400; font-size: 24px; line-height: 1.25; }
+.run h2 code { font: inherit; background: none; padding: 0; }
+.run dl { margin: 0; display: flex; flex-direction: column; gap: 10px; border-top: 1px solid var(--border); padding-top: 16px; }
+.run dl > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; }
+.run dt { color: var(--ink-2); }
+.run dd { margin: 0 0 0 auto; text-align: right; }
+.run dd.num { font-family: var(--mono); }
+.run dd.ok { font-weight: 600; }
+.run dd.ok a { color: var(--ok); text-decoration: none; }
+.run dd.ok a:hover { text-decoration: underline; }
+.run-more { font-weight: 500; }
+.home .run-note { font-size: 0.8125rem; color: var(--ink-2); }
+
+.band { display: flex; flex-direction: column; gap: 32px; padding: 64px 0; border-top: 1px solid var(--border); }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 24px; }
+.stats .big { font-family: var(--serif); font-size: 48px; font-variant-numeric: lining-nums; }
+.stats .what { font-weight: 600; }
+.stats .more { font-size: 0.875rem; color: var(--ink-2); }
+.basis { display: flex; flex-direction: column; gap: 8px; color: var(--ink-2); }
+.basis .fine { max-width: 52rem; }
+.steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr)); gap: 20px; }
+.steps li { border-top: 3px solid var(--ink); padding-top: 14px; }
+.steps p, .limits p { color: var(--ink-2); }
+.limits { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 28px; }
+
+/* ---------- the stage: the one dark surface for the loop ---------- */
+.stage { margin: 0; min-width: 0; max-width: 880px; }
+.stage video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; background: var(--stage); border: 1px solid var(--border); border-radius: 14px; cursor: pointer; }
+.stage figcaption { display: flex; align-items: flex-start; gap: 0.9rem; margin-top: 0.8rem; font-size: 0.875rem; line-height: 1.5; color: var(--ink-2); }
+.vbtn { flex: none; font: 500 0.8125rem/1 var(--sans); min-height: 32px; padding: 0 0.9rem; border-radius: 999px; border: 1px solid var(--axis); background: var(--surface); color: var(--ink); cursor: pointer; transition: border-color 160ms var(--ease); }
+.vbtn:hover { border-color: var(--ink-2); }
+
+/* the black box. It takes the dark theme's tokens in both themes, so the shared form and its links stay readable;
+   in the dark theme it is a raised surface with a border, since near-black on near-black would vanish */
+.joinbox { --ink: #f0efec; --ink-2: #c3c2b7; --surface: #1a1a19; --border-strong: #77756d; --wash: rgba(255, 255, 255, 0.05); --axis: #383835; --accent: #3987e5; --accent-ink: #86b6ef; --link-hover: #b5d2f6; --muted: #898781;
+  margin-top: 32px; display: flex; flex-wrap: wrap; gap: 24px 48px; align-items: flex-end; justify-content: space-between; padding: 48px; border-radius: 16px; background: var(--box); border: 1px solid var(--box-edge); color: var(--ink); color-scheme: dark; }
+.join-copy { flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 8px; color: var(--ink-2); }
+.home .joinbox h2 { font-size: 32px; color: var(--ink); }
+.joinbox .wl { flex: 0 1 349px; min-width: 0; }
+.joinbox .wl label { font-size: 0.875rem; font-weight: 400; margin-bottom: 6px; }
+.joinbox .wl-row { gap: 12px; }
+.joinbox .wl input[type="email"] { flex: 1 1 12rem; min-width: 0; min-height: 44px; padding: 0 12px; }
+.joinbox .wl .btn { min-height: 44px; padding: 0 22px; background: var(--ink); border-color: var(--ink); color: #0b0b0b; font-weight: 600; }
+.joinbox .wl .btn:hover { opacity: 0.86; }
+.joinbox .wl .check { margin-top: 12px; }
+.joinbox .wl .check label { margin: 0; }
+@media (max-width: 700px) {
+  .home .hero { padding: 40px 0 48px; gap: 32px; }
+  .band { padding: 48px 0; }
+  .home .band h2 { font-size: 30px; line-height: 1.25; }
+  .run { padding: 20px; flex-basis: 100%; }
+  .hero-copy { flex-basis: 100%; }
+  .joinbox { padding: 28px 20px; }
+  .joinbox .wl { flex-basis: 100%; }
+  .stage figcaption { flex-wrap: wrap; }
+}
 
 /* ---------- prose pages ---------- */
 .prose h2 { font-size: 1.5rem; margin: 2.2rem 0 0.4rem; max-width: none; }
 .prose p { color: var(--ink-2); }
 .prose .note-line { font-size: 0.875rem; }
 
-/* ---------- motion: one authored moment, the hero lines rising in. CSS-only stagger (no inline styles) ---------- */
+/* ---------- motion: one authored moment, the hero rising in. CSS-only stagger (no inline styles) ---------- */
 .rise { opacity: 0; transform: translateY(10px); transition: opacity 700ms var(--ease), transform 700ms var(--ease); }
 .rise.is-in { opacity: 1; transform: none; }
 .rise-1 { transition-delay: 60ms; } .rise-2 { transition-delay: 160ms; } .rise-3 { transition-delay: 260ms; } .rise-4 { transition-delay: 360ms; }
