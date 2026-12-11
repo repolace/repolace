@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Getting started - repolace documentation</title>
+<title>Developer setup - repolace documentation</title>
 <meta name="description" content="After this guide you will have the API and task UI running locally, a worker ready to run tasks, and know how to run a task, run the tests and read the result. Allow an hour for the first pass, mostly">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="repolace documentation">
-<meta property="og:title" content="Getting started - repolace documentation">
+<meta property="og:title" content="Developer setup - repolace documentation">
 <meta property="og:description" content="After this guide you will have the API and task UI running locally, a worker ready to run tasks, and know how to run a task, run the tests and read the result. Allow an hour for the first pass, mostly">
 <meta name="twitter:card" content="summary">
 <meta name="color-scheme" content="light dark">
@@ -47,16 +47,15 @@
 <div class="doc-wrap">
   <aside class="doc-side">
     <nav aria-label="Documentation">
-      <p class="doc-side-h">Documentation</p>
-      <ul class="doc-list" id="doc-side-list"><li><a href="/documentation/">Overview</a></li><li><a href="/documentation/architecture/">Architecture</a></li><li><a href="/documentation/getting-started/" aria-current="page">Getting started</a><ol class="doc-toc"><li><a href="#prerequisites">Prerequisites</a></li><li><a href="#install">Install</a></li><li><a href="#env-files">Env files</a></li><li><a href="#start-the-infrastructure">Start the infrastructure</a></li><li><a href="#run-the-api">Run the API</a></li><li><a href="#create-the-github-app">Create the GitHub App</a></li><li><a href="#start-a-worker">Start a worker</a></li><li><a href="#run-a-task">Run a task</a></li><li><a href="#run-the-tests">Run the tests</a></li><li><a href="#next-steps">Next steps</a></li></ol></li><li><a href="/documentation/demo/">The demo run</a></li><li><a href="/documentation/benchmark/">Benchmark</a></li><li><a href="/documentation/security/">Security</a></li></ul>
+      <ul class="doc-list" id="doc-side-list"><li><a href="/documentation/">Getting started</a></li><li><a href="/documentation/architecture/">Architecture</a></li><li><a href="/documentation/benchmark/">Benchmark</a></li><li><a href="/documentation/demo/">Demo run</a></li><li><a href="/documentation/security/">Security</a></li><li><a href="/documentation/overview/">Overview</a></li><li><a href="/documentation/getting-started/" aria-current="page">Developer setup</a><ol class="doc-toc"><li><a href="#prerequisites">Prerequisites</a></li><li><a href="#install">Install</a></li><li><a href="#env-files">Env files</a></li><li><a href="#start-the-infrastructure">Start the infrastructure</a></li><li><a href="#run-the-api">Run the API</a></li><li><a href="#create-the-github-app">Create the GitHub App</a></li><li><a href="#start-a-worker">Start a worker</a></li><li><a href="#run-a-task">Run a task</a></li><li><a href="#run-the-tests">Run the tests</a></li><li><a href="#next-steps">Next steps</a></li></ol></li></ul>
     </nav>
   </aside>
   <details class="doc-top">
     <summary>Documentation pages</summary>
-    <nav aria-label="Documentation, compact"><ul class="doc-list" id="doc-top-list"><li><a href="/documentation/">Overview</a></li><li><a href="/documentation/architecture/">Architecture</a></li><li><a href="/documentation/getting-started/" aria-current="page">Getting started</a></li><li><a href="/documentation/demo/">The demo run</a></li><li><a href="/documentation/benchmark/">Benchmark</a></li><li><a href="/documentation/security/">Security</a></li></ul></nav>
+    <nav aria-label="Documentation, compact"><ul class="doc-list" id="doc-top-list"><li><a href="/documentation/">Getting started</a></li><li><a href="/documentation/architecture/">Architecture</a></li><li><a href="/documentation/benchmark/">Benchmark</a></li><li><a href="/documentation/demo/">Demo run</a></li><li><a href="/documentation/security/">Security</a></li><li><a href="/documentation/overview/">Overview</a></li><li><a href="/documentation/getting-started/" aria-current="page">Developer setup</a></li></ul></nav>
   </details>
   <main id="main" class="doc">
-<h1 id="getting-started">Getting started<a class="headerlink" href="#getting-started" title="Link to this section">#</a></h1>
+<h1 id="developer-setup">Developer setup<a class="headerlink" href="#developer-setup" title="Link to this section">#</a></h1>
 <p>After this guide you will have the API and task UI running locally, a worker ready to run tasks, and know how to run a task, run the tests and read the result. Allow an hour for the first pass, mostly the GitHub App and the first image build.</p>
 <p>This guide runs real tasks that call a model provider and spend money. The default cap is $2.00 per task. Use a toy repository first.</p>
 <h2 id="prerequisites">Prerequisites<a class="headerlink" href="#prerequisites" title="Link to this section">#</a></h2>
@@ -298,7 +297,7 @@ uv run --all-packages pytest -m docker                        # needs the Docker
 <li><a href="/documentation/benchmark/">Benchmark</a> to reproduce the measured run</li>
 <li>Contributing before opening a pull request</li>
 </ul>
-<nav class="doc-pager" aria-label="Pages"><a rel="prev" href="/documentation/architecture/"><span>Previous</span>Architecture</a><a rel="next" href="/documentation/demo/"><span>Next</span>The demo run</a></nav>
+<nav class="doc-pager" aria-label="Pages"><a rel="prev" href="/documentation/overview/"><span>Previous</span>Overview</a></nav>
   </main>
 </div>
 <footer class="foot">

@@ -18,6 +18,7 @@ Pick the group that matches why you are here. The [project README](../README.md)
 
 | Page | Read it to learn |
 |---|---|
+| [Using repolace](start.md) | How to go from a GitHub issue to a pull request, and how your code is handled |
 | [Architecture](architecture.md) | How the nine packages fit together and what happens to a task from enqueue to pull request |
 | [The demo run](demo.md) | A real pull request the agent opened on a small public repository, how it was made, and the two problems found in it |
 | [Benchmark](benchmark.md) | What the benchmark measures, the headline result with its caveats, and how to reproduce it |
@@ -28,7 +29,7 @@ Pick the group that matches why you are here. The [project README](../README.md)
 
 | Page | Read it to learn |
 |---|---|
-| [Getting started](getting-started.md) | Prerequisites, install, env files, running the API, a worker and a task, running the tests |
+| [Developer setup](getting-started.md) | Prerequisites, install, env files, running the API, a worker and a task, running the tests |
 | [CONTRIBUTING.md](../CONTRIBUTING.md) | Checks to run before a pull request, test naming rules, commit conventions |
 | [CLAUDE.md](../CLAUDE.md) | The persistent project brief: decisions, build phases, current status |
 | [.claude/rules/](../.claude/rules/) | One file per area with the reasoning behind each decided choice. Read the matching file before changing that area |

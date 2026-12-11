@@ -40,6 +40,74 @@
   </button>
   <a class="signin" href="/sign-in">Sign in<span class="signin-more"> with GitHub</span></a>
 </header>
+<main id="main">
+  <a id="top"></a>
+  <div class="wrap bm-summary">
+    <section class="bm-intro" aria-labelledby="summary-h">
+      <h1 id="summary-h">29 of 54 attempts passed</h1>
+      <p>A single agent on 18 public SWE-bench Verified issues, 3 runs each, with Gemini 3.1 Pro: 53.7%, with a 95% interval of 35 to 72%. The model has probably seen these issues and the interval is wide, so read this as a first measurement, not a score. Opening pull requests was not measured in this run.</p>
+    </section>
+
+    <section class="card bm-chart" aria-labelledby="bars-h">
+      <h2 id="bars-h">Pass rate with 95% interval</h2>
+        <div class="bm-bar">
+          <div class="bm-bar-label"><span>Headline run (sweep-4)</span><span class="bm-bar-value">53.7% · 35 to 72</span></div>
+          <div class="bm-track">
+            <svg role="img" aria-label="53.7 percent, interval 35 to 72" width="100%" height="20">
+              <rect class="bm-ci" x="35.2%" y="6" width="37.0%" height="8"/>
+              <rect class="bm-point" x="53.7%" y="0" width="4" height="20"/>
+            </svg>
+          </div>
+        </div>
+        <div class="bm-bar">
+          <div class="bm-bar-label"><span>Repeat run (sweep-6)</span><span class="bm-bar-value">51.9% · 31.5 to 72.2</span></div>
+          <div class="bm-track">
+            <svg role="img" aria-label="51.9 percent, interval 31.5 to 72.2" width="100%" height="20">
+              <rect class="bm-ci" x="31.5%" y="6" width="40.7%" height="8"/>
+              <rect class="bm-point" x="51.9%" y="0" width="4" height="20"/>
+            </svg>
+          </div>
+        </div>
+        <div class="bm-bar">
+          <div class="bm-bar-label"><span>With pull requests opened (sweep-pr-1)</span><span class="bm-bar-value">61% · 39 to 83</span></div>
+          <div class="bm-track">
+            <svg role="img" aria-label="61 percent, interval 39 to 83" width="100%" height="20">
+              <rect class="bm-ci" x="39%" y="6" width="44%" height="8"/>
+              <rect class="bm-point" x="61%" y="0" width="4" height="20"/>
+            </svg>
+          </div>
+        </div>
+        <div class="bm-axis" aria-hidden="true"><span>0%</span><span>50%</span><span>100%</span></div>
+    </section>
+
+    <section class="bm-runs" aria-labelledby="every-h">
+      <h2 id="every-h">Every run</h2>
+      <div class="bm-scroll" tabindex="0" role="region" aria-labelledby="every-h">
+        <table>
+          <thead><tr><th scope="col">Run</th><th scope="col">Passed</th><th scope="col">95% interval</th><th scope="col">Per task</th><th scope="col">Per pass</th><th scope="col">Median time</th></tr></thead>
+          <tbody>
+              <tr><th scope="row">Headline (sweep-4)<span class="bm-run-note">12 rows lost to rate limits count as fails</span></th><td>29/54</td><td>35 to 72%</td><td><span class="sr-only">Not reported</span></td><td><span class="sr-only">Not reported</span></td><td><span class="sr-only">Not reported</span></td></tr>
+              <tr><th scope="row">Headline, lost rows re-run<span class="bm-run-note bm-warn">Substituted by hand, not an official run</span></th><td>35/54</td><td>44 to 83%</td><td>$0.75</td><td>$1.16</td><td>1,106 s</td></tr>
+              <tr><th scope="row">Repeat (sweep-6)<span class="bm-run-note">No detectable difference from sweep-4</span></th><td>28/54</td><td>31.5 to 72.2%</td><td><span class="sr-only">Not reported</span></td><td><span class="sr-only">Not reported</span></td><td><span class="sr-only">Not reported</span></td></tr>
+              <tr><th scope="row">Repeat, lost rows re-run<span class="bm-run-note bm-warn">Substituted by hand, not an official run</span></th><td>31/54</td><td>35.2 to 79.6%</td><td>$0.96</td><td>$1.67</td><td>986 s</td></tr>
+              <tr><th scope="row">With pull requests (sweep-pr-1)<span class="bm-run-note">1 run per issue, 11 PRs opened</span></th><td>11/18</td><td>39 to 83%</td><td>$0.64</td><td>$1.04</td><td>896 s</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="bm-notes">
+      <section aria-labelledby="note-retrieval">
+        <h2 id="note-retrieval">Retrieval</h2>
+        <p>No variant met the bar to replace the default. In the first grid the best gained 5.3 points of chunk MRR over a 7.3% baseline, with an interval that includes zero. A <a href="/retrieval-benchmark/">later run</a> reached the same verdict.</p>
+      </section>
+      <section aria-labelledby="note-stops">
+        <h2 id="note-stops">Where it stops</h2>
+        <p>With the headline run’s lost rows re-run, 52% of the 54 tasks ended on the step limit.</p>
+      </section>
+    </div>
+  </div>
+
 <nav class="subnav" aria-label="Sections">
   <a href="#runs">Runs</a>
   <a href="#why-wide">Why so wide</a>
@@ -51,12 +119,10 @@
   <a href="#method">Method</a>
 </nav>
 
-<main id="main">
-  <a id="top"></a>
   <div class="wrap">
     <section class="hero" aria-labelledby="headline">
-      <h1 id="headline">Across <span class="n">54</span> attempts at <span class="n">18</span> real bugs, the agent’s fix passed the hidden tests <span class="n">29</span> times.</h1>
-      <p class="sub" id="hero-sub">Gemini 3.1 Pro driving a single agent that reads the repository, edits, and runs the tests in a sandbox. No pull request was opened in any run.</p>
+      <h2 id="headline">Across <span class="n">54</span> attempts at <span class="n">18</span> real bugs, the agent’s fix passed the hidden tests <span class="n">29</span> times.</h2>
+      <p class="sub" id="hero-sub">Gemini 3.1 Pro driving a single agent that reads the repository, edits, and runs the tests in a sandbox. No pull request was opened in any run charted below.</p>
       <div class="hero-fig" id="hero-fig"></div>
       <p class="hero-note" id="hero-note"></p>
       <noscript><div class="nojs">This report draws its charts with JavaScript. The numbers are all in <a href="data/report.json">data/report.json</a>.</div></noscript>

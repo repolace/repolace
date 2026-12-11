@@ -204,7 +204,7 @@ To repeat it: the sweep command from [PHASE1_TESTING.md](PHASE1_TESTING.md) with
 
 ## Related
 
-- [Getting started](getting-started.md)
+- [Developer setup](getting-started.md)
 - [Security](security.md)
 - [Architecture: failure and recovery](architecture.md#failure-and-recovery)
 - [Environment variables](reference/env.md)

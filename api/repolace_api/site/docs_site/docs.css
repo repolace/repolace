@@ -2,21 +2,27 @@
    so the pages cannot drift from it; this file defines no shared token and adds only the docs layout. */
 @import url("/benchmark/style.css");
 
+/* Colours only these pages use: the fill behind the current page, and the amber note. */
+:root { --nav-fill: #ececE8; --note-bg: #fbf3df; --note-border: #e6d19a; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --nav-fill: #262624; --note-bg: #2a2210; --note-border: #5c4a17; }
+}
+:root[data-theme="dark"] { --nav-fill: #262624; --note-bg: #2a2210; --note-border: #5c4a17; }
+
 /* ---------- layout ---------- */
-.doc-wrap { display: grid; grid-template-columns: 15rem minmax(0, 1fr); column-gap: clamp(2rem, 5vw, 4.5rem); max-width: var(--container); margin: 0 auto; padding: 2.2rem var(--gutter) 0; align-items: start; }
-.doc-side { position: sticky; top: 5.5rem; max-height: calc(100vh - 6.5rem); overflow-y: auto; font-size: 0.9rem; padding-bottom: 1rem; }
-.doc-side-h { margin: 0 0 0.6rem; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); }
+.doc-wrap { display: grid; grid-template-columns: minmax(200px, 240px) minmax(0, 720px); column-gap: 48px; max-width: var(--container); margin: 0 auto; padding: 40px var(--gutter) 0; align-items: start; line-height: 1.6; }
+.doc-side { position: sticky; top: 5.5rem; max-height: calc(100vh - 6.5rem); overflow-y: auto; }
 .doc-list, .doc-toc { list-style: none; margin: 0; padding: 0; }
-.doc-list > li > a { display: block; padding: 0.4rem 0.6rem; border-radius: 6px; color: var(--ink); text-decoration: none; }
-.doc-list > li > a:hover { background: var(--wash); }
-.doc-list a[aria-current="page"] { background: var(--wash); font-weight: 600; }
-.doc-toc { margin: 0.2rem 0 0.5rem 0.6rem; padding-left: 0.6rem; border-left: 1px solid var(--border); }
+.doc-list { display: flex; flex-direction: column; gap: 2px; }
+.doc-list > li > a { display: block; padding: 10px 12px; border-radius: 6px; color: var(--ink-2); text-decoration: none; }
+.doc-list > li > a:hover { background: var(--wash); color: var(--ink); }
+.doc-list > li > a[aria-current="page"] { background: var(--nav-fill); color: var(--ink); font-weight: 600; }
+.doc-toc { margin: 4px 0 8px 12px; padding-left: 6px; border-left: 1px solid var(--border); font-size: 0.875rem; }
 .doc-toc a { display: block; padding: 0.25rem 0.5rem; color: var(--ink-2); text-decoration: none; border-radius: 6px; }
 .doc-toc a:hover { color: var(--ink); background: var(--wash); }
 .doc-top { display: none; margin-bottom: 1.4rem; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
 .doc-top summary { cursor: pointer; padding: 0.7rem 0.9rem; font-weight: 600; color: var(--ink); min-height: 44px; }
 .doc-top nav { padding: 0 0.4rem 0.5rem; }
-.doc-top .doc-list > li > a { padding: 0.6rem; }
 
 @media (max-width: 860px) {
   .doc-wrap { grid-template-columns: minmax(0, 1fr); padding-top: 1.4rem; }
@@ -25,22 +31,29 @@
 }
 
 /* ---------- the page ---------- */
-.doc { min-width: 0; max-width: 70ch; }
+.doc { min-width: 0; }
 .doc > :first-child { margin-top: 0; }
-.doc h1 { font-family: var(--serif); font-weight: 560; font-size: clamp(2rem, 5vw, 2.9rem); line-height: 1.12; margin: 0 0 1.2rem; }
-.doc h2 { font-family: var(--serif); font-weight: 560; font-size: clamp(1.45rem, 3vw, 1.85rem); line-height: 1.15; letter-spacing: -0.012em; max-width: none; margin: 2.8rem 0 0.8rem; padding-top: 1.6rem; border-top: 1px solid var(--border); }
+.doc h1 { font-family: var(--serif); font-weight: 560; font-size: 42px; line-height: 1.15; margin: 0 0 20px; }
+.doc h1 + p { font-size: 18px; color: var(--ink-2); }
+.doc h2 { font-family: var(--serif); font-weight: 560; font-size: 26px; line-height: 1.6; letter-spacing: normal; max-width: none; margin: 36px 0 20px; }
 .doc h3 { font-size: 1.15rem; margin: 2rem 0 0.5rem; }
 .doc h4 { font-size: 1rem; margin: 1.5rem 0 0.4rem; }
-.doc h2, .doc h3, .doc h4 { scroll-margin-top: 1.2rem; }
+.doc h2, .doc h3, .doc h4 { scroll-margin-top: 5.5rem; }
+@media (max-width: 700px) { .doc h1 { font-size: 34px; } .doc h2 { font-size: 23px; line-height: 1.3; } }
 .doc .headerlink { margin-left: 0.4rem; font-family: var(--sans); font-size: 0.8em; font-weight: 400; text-decoration: none; color: var(--ink-2); opacity: 0; }
 .doc h1:hover .headerlink, .doc h2:hover .headerlink, .doc h3:hover .headerlink, .doc h4:hover .headerlink, .doc .headerlink:focus-visible { opacity: 1; }
 @media (hover: none) { .doc .headerlink { opacity: 0.7; } }
-.doc ul, .doc ol { padding-left: 1.4rem; margin: 0 0 1em; }
+.doc p { margin: 0 0 20px; }
+.doc ul, .doc ol { padding-left: 20px; margin: 0 0 20px; }
 .doc li { margin-bottom: 0.35em; }
 .doc li > ul, .doc li > ol { margin: 0.35em 0 0; }
+.doc-front li { margin-bottom: 0; }
 .doc p, .doc li { overflow-wrap: break-word; }
 .doc hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 .doc strong { font-weight: 600; }
+.doc .callout { background: var(--note-bg); border: 1px solid var(--note-border); border-radius: 10px; padding: 16px 20px; }
+.doc .callout strong { color: var(--warn-ink); }
+.doc .callout + h2 { margin-top: 44px; }
 
 .doc code { background: var(--wash); border-radius: 4px; padding: 0.1em 0.3em; overflow-wrap: anywhere; }
 .doc pre { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 0.9rem 1.1rem; overflow-x: auto; margin: 1.1rem 0; font-size: 0.8125rem; line-height: 1.55; tab-size: 4; }

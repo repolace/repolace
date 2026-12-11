@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>repolace documentation</title>
-<meta name="description" content="Pick the group that matches why you are here. The project README is the overview.">
+<title>Getting started - repolace documentation</title>
+<meta name="description" content="From a GitHub issue to your first pull request in four steps.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="repolace documentation">
-<meta property="og:title" content="repolace documentation">
-<meta property="og:description" content="Pick the group that matches why you are here. The project README is the overview.">
+<meta property="og:title" content="Getting started - repolace documentation">
+<meta property="og:description" content="From a GitHub issue to your first pull request in four steps.">
 <meta name="twitter:card" content="summary">
 <meta name="color-scheme" content="light dark">
 <link rel="preload" href="/benchmark/fonts/fraunces-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -47,98 +47,33 @@
 <div class="doc-wrap">
   <aside class="doc-side">
     <nav aria-label="Documentation">
-      <p class="doc-side-h">Documentation</p>
-      <ul class="doc-list" id="doc-side-list"><li><a href="/documentation/" aria-current="page">Overview</a><ol class="doc-toc"><li><a href="#the-project-at-a-glance">The project at a glance</a></li><li><a href="#visitors">Visitors</a></li><li><a href="#contributors">Contributors</a></li></ol></li><li><a href="/documentation/architecture/">Architecture</a></li><li><a href="/documentation/getting-started/">Getting started</a></li><li><a href="/documentation/demo/">The demo run</a></li><li><a href="/documentation/benchmark/">Benchmark</a></li><li><a href="/documentation/security/">Security</a></li></ul>
+      <ul class="doc-list" id="doc-side-list"><li><a href="/documentation/" aria-current="page">Getting started</a></li><li><a href="/documentation/architecture/">Architecture</a></li><li><a href="/documentation/benchmark/">Benchmark</a></li><li><a href="/documentation/demo/">Demo run</a></li><li><a href="/documentation/security/">Security</a></li><li><a href="/documentation/overview/">Overview</a></li><li><a href="/documentation/getting-started/">Developer setup</a></li></ul>
     </nav>
   </aside>
   <details class="doc-top">
     <summary>Documentation pages</summary>
-    <nav aria-label="Documentation, compact"><ul class="doc-list" id="doc-top-list"><li><a href="/documentation/" aria-current="page">Overview</a></li><li><a href="/documentation/architecture/">Architecture</a></li><li><a href="/documentation/getting-started/">Getting started</a></li><li><a href="/documentation/demo/">The demo run</a></li><li><a href="/documentation/benchmark/">Benchmark</a></li><li><a href="/documentation/security/">Security</a></li></ul></nav>
+    <nav aria-label="Documentation, compact"><ul class="doc-list" id="doc-top-list"><li><a href="/documentation/" aria-current="page">Getting started</a></li><li><a href="/documentation/architecture/">Architecture</a></li><li><a href="/documentation/benchmark/">Benchmark</a></li><li><a href="/documentation/demo/">Demo run</a></li><li><a href="/documentation/security/">Security</a></li><li><a href="/documentation/overview/">Overview</a></li><li><a href="/documentation/getting-started/">Developer setup</a></li></ul></nav>
   </details>
-  <main id="main" class="doc">
-<h1 id="repolace-documentation">repolace documentation<a class="headerlink" href="#repolace-documentation" title="Link to this section">#</a></h1>
-<p>Pick the group that matches why you are here. The project README is the overview.</p>
-<h2 id="the-project-at-a-glance">The project at a glance<a class="headerlink" href="#the-project-at-a-glance" title="Link to this section">#</a></h2>
-<div class="doc-table"><table>
-<thead>
-<tr>
-<th></th>
-<th></th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>What it is</td>
-<td>An autonomous agent that turns a GitHub issue into a tested pull request, written in Python (3.12 or newer)</td>
-</tr>
-<tr>
-<td>Source</td>
-<td><a href="https://github.com/repolace/repolace" rel="noopener noreferrer">https://github.com/repolace/repolace</a></td>
-</tr>
-<tr>
-<td>Licence</td>
-<td>MIT, see LICENSE</td>
-</tr>
-<tr>
-<td>Status</td>
-<td>A first benchmark exists (29/54 on 18 public SWE-bench Verified issues, with caveats); the public site is deployed; billing exists only in Stripe test mode. See the README status table</td>
-</tr>
-<tr>
-<td>Stack</td>
-<td>FastAPI, Celery with RabbitMQ and Redis, PostgreSQL with pgvector, LangGraph, LiteLLM, rootless Docker</td>
-</tr>
-<tr>
-<td>Author</td>
-<td>Rounak Kumar Singh (solo project)</td>
-</tr>
-<tr>
-<td>Report a vulnerability</td>
-<td>SECURITY.md</td>
-</tr>
-</tbody>
-</table></div>
-<h2 id="visitors">Visitors<a class="headerlink" href="#visitors" title="Link to this section">#</a></h2>
-<div class="doc-table"><table>
-<thead>
-<tr>
-<th>Page</th>
-<th>Read it to learn</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><a href="/documentation/architecture/">Architecture</a></td>
-<td>How the nine packages fit together and what happens to a task from enqueue to pull request</td>
-</tr>
-<tr>
-<td><a href="/documentation/demo/">The demo run</a></td>
-<td>A real pull request the agent opened on a small public repository, how it was made, and the two problems found in it</td>
-</tr>
-<tr>
-<td><a href="/documentation/benchmark/">Benchmark</a></td>
-<td>What the benchmark measures, the headline result with its caveats, and how to reproduce it</td>
-</tr>
-<tr>
-<td><a href="/documentation/security/">Security</a></td>
-<td>How model-written code is contained, and what is not protected</td>
-</tr>
-</tbody>
-</table></div>
-<h2 id="contributors">Contributors<a class="headerlink" href="#contributors" title="Link to this section">#</a></h2>
-<div class="doc-table"><table>
-<thead>
-<tr>
-<th>Page</th>
-<th>Read it to learn</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><a href="/documentation/getting-started/">Getting started</a></td>
-<td>Prerequisites, install, env files, running the API, a worker and a task, running the tests</td>
-</tr>
-</tbody>
-</table></div>
+  <main id="main" class="doc doc-front">
+<h1 id="getting-started">Getting started<a class="headerlink" href="#getting-started" title="Link to this section">#</a></h1>
+<p>From a GitHub issue to your first pull request in four steps.</p>
+<h2 id="1-install-the-github-app">1. Install the GitHub App<a class="headerlink" href="#1-install-the-github-app" title="Link to this section">#</a></h2>
+<p>repolace is in early access (<a href="/waitlist">join the waitlist</a>). Install the repolace GitHub App and choose which repositories it can see. Then sign in with GitHub: they appear under <strong>Repositories</strong>. If you were already signed in, sign in again so your access is read afresh.</p>
+<h2 id="2-pick-an-issue">2. Pick an issue<a class="headerlink" href="#2-pick-an-issue" title="Link to this section">#</a></h2>
+<p>Open a repository, choose an open issue and the branch the fix should target. You need push access to start a task.</p>
+<h2 id="3-watch-it-run">3. Watch it run<a class="headerlink" href="#3-watch-it-run" title="Link to this section">#</a></h2>
+<p>The task page follows the task through its stages. It shows the test results before the change and after each attempt, the change itself, and what the task cost.</p>
+<h2 id="4-review-the-pull-request">4. Review the pull request<a class="headerlink" href="#4-review-the-pull-request" title="Link to this section">#</a></h2>
+<p>If the agent finishes and the tests show no sign of harm, repolace opens a pull request that says what was verified and what was not. repolace never merges it. Your reviewers and branch protection decide.</p>
+<p class="callout"><strong>Python only for now.</strong> Code search currently understands Python repositories.</p>
+
+<h2 id="how-your-code-is-handled">How your code is handled<a class="headerlink" href="#how-your-code-is-handled" title="Link to this section">#</a></h2>
+<ul>
+<li>Tests run in a rootless container with no network, on a copy of the code without its Git history.</li>
+<li>The issue and the parts of your code the agent reads are sent to the AI model provider.</li>
+<li>Model calls are metered, and each task has a fixed budget.</li>
+<li>Treat the pull request like any outside contribution: read it before merging, including build files.</li>
+</ul>
 <nav class="doc-pager" aria-label="Pages"><a rel="next" href="/documentation/architecture/"><span>Next</span>Architecture</a></nav>
   </main>
 </div>

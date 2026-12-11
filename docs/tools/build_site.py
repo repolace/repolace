@@ -27,15 +27,19 @@ ROOT = Path(__file__).resolve().parents[2]
 DOCS = ROOT / "docs"
 OUT = ROOT / "api" / "repolace_api" / "site" / "docs_site"
 BASE = "/documentation"
+#: Pages of the public site itself that a published doc may link to.
+SITE_PAGES = {"/waitlist"}
 
-#: (source file under docs/, directory slug under /documentation/, sidebar label). The first is the index.
+#: (source file under docs/, directory slug under /documentation/, sidebar label). The first is the index:
+#: the guide for someone using repolace. getting-started.md is the setup guide for someone running the code.
 PUBLIC_PAGES = [
-    ("README.md", "", "Overview"),
+    ("start.md", "", "Getting started"),
     ("architecture.md", "architecture", "Architecture"),
-    ("getting-started.md", "getting-started", "Getting started"),
-    ("demo.md", "demo", "The demo run"),
     ("benchmark.md", "benchmark", "Benchmark"),
+    ("demo.md", "demo", "Demo run"),
     ("security.md", "security", "Security"),
+    ("README.md", "overview", "Overview"),
+    ("getting-started.md", "getting-started", "Developer setup"),
 ]
 
 FENCE = re.compile(r"^\s*(```|~~~)")
@@ -82,7 +86,7 @@ def _url(slug: str) -> str:
 
 def _resolve(source: Path, href: str, pages: dict[Path, str]) -> str | None:
     """The site URL for a relative link in `source`, or None when the target is not published."""
-    if re.match(r"^(?:[a-z][a-z0-9+.-]*:|//)", href, re.IGNORECASE) or href.startswith("#"):
+    if re.match(r"^(?:[a-z][a-z0-9+.-]*:|//)", href, re.IGNORECASE) or href.startswith("#") or href in SITE_PAGES:
         return href
     path, _, fragment = href.partition("#")
     target = (source.parent / path).resolve()
@@ -217,7 +221,6 @@ SHELL = """<!doctype html>
 <div class="doc-wrap">
   <aside class="doc-side">
     <nav aria-label="Documentation">
-      <p class="doc-side-h">Documentation</p>
       {side}
     </nav>
   </aside>
@@ -225,7 +228,7 @@ SHELL = """<!doctype html>
     <summary>Documentation pages</summary>
     <nav aria-label="Documentation, compact">{top}</nav>
   </details>
-  <main id="main" class="doc">
+  <main id="main" class="{main_class}">
 {body}
 {pager}
   </main>
@@ -257,7 +260,7 @@ def render(markdown_module) -> dict[Path, bytes]:
         title = _plain(re.search(r"<h1[^>]*>(.*?)</h1>", body, re.DOTALL).group(1)).removesuffix("#").strip() if "<h1" in body else label
         first = re.search(r"<p>(.*?)</p>", body, re.DOTALL)
         description = html.escape(_plain(first.group(1))[:200], quote=True) if first else ""
-        toc = _toc(md.toc_tokens)
+        toc = _toc(md.toc_tokens) if slug else ""  # the front page is short: its sidebar is the page list alone
         prev_link = next_link = ""
         if position > 0:
             _, s, name = pages[position - 1]
@@ -267,7 +270,7 @@ def render(markdown_module) -> dict[Path, bytes]:
             next_link = f'<a rel="next" href="{_url(s)}"><span>Next</span>{html.escape(name)}</a>'
         pager = f'<nav class="doc-pager" aria-label="Pages">{prev_link}{next_link}</nav>' if prev_link or next_link else ""
         page = SHELL.format(
-            title=html.escape(title), full_title=html.escape(title if title.lower() == "repolace documentation" else f"{title} - repolace documentation"), description=description, base=BASE, body=body, pager=pager,
+            title=html.escape(title), full_title=html.escape(title if title.lower() == "repolace documentation" else f"{title} - repolace documentation"), description=description, base=BASE, body=body, pager=pager, main_class="doc" if slug else "doc doc-front",
             side=_nav(pages, slug, toc, idp="doc-side-list"), top=_nav(pages, slug, "", idp="doc-top-list"),
         )
         files[Path(slug) / "index.html" if slug else Path("index.html")] = page.encode()
