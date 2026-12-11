@@ -30,7 +30,7 @@ Implement on `:root` (light), `:root[data-theme="dark"]`, and `@media (prefers-c
 | `--accent` | `#3987e5` | `#2a78d6` | **fills and the focus ring only**: estimate band, cost bar, selected segment and issue |
 | `--accent-ink` | `#86b6ef` | `#1d5bd0` | link text, ghost button, finished step number fill |
 | `--link-hover` | `#b5d2f6` | `#123f94` | link hover |
-| `--ok` / `--ok-bg` | `#56d17a` / `#16301f` | `#16723a` / `#dcf5e3` | pr_opened, passed, stage passed |
+| `--ok` / `--ok-bg` | `#56d17a` / `#16301f` | `#16723a` / `#e5f3ea` | pr_opened, passed, a done step |
 | `--run` / `--run-bg` | `#7aa7ff` / `#172540` | `#1d5bd0` / `#e2ecff` | running |
 | `--warn` / `--warn-bg` | `#e8bc4e` / `#33290f` | `#7f5600` / `#fdf1c8` | passed_with_test_edit, low history |
 | `--orange` / `--orange-bg` | `#f39a5a` / `#3a2414` | `#a4430a` / `#ffe9d9` | conflicting |
@@ -42,16 +42,10 @@ Implement on `:root` (light), `:root[data-theme="dark"]`, and `@media (prefers-c
 | `--sel-bg` | `#172540` | `#eef4ff` | picked issue row (new task only) |
 | `--log-bg` | `#0b0d11` | `#fbf3f2` | error message block (failed page only) |
 | `--hatch` | `#262624` | `#efeee9` | skipped-stage stripes |
-| `--add-bg` / `--add-fg` / `--add-gutter` | `#14301d` / `#d3f8d9` / `#1c4027` | `#e4f8ea` / `#0f3a1d` / `#c9efd4` | diff added |
-| `--del-bg` / `--del-fg` / `--del-gutter` | `#3a1a1c` / `#ffdcd8` / `#4d2125` | `#ffecea` / `#5a1016` / `#ffd3cf` | diff removed |
-| `--hunk-bg` / `--hunk-fg` | `#172133` / `#9dbdff` | `#e6efff` / `#1549ad` | hunk header |
-| `--syn-kw` | `#ff9fbe` | `#b8212c` | syntax keyword |
-| `--syn-str` | `#a5d6ff` | `#0a3a73` | syntax string |
-| `--syn-fn` | `#d2b6ff` | `#6b3fc4` | syntax function/builtin |
-| `--syn-num` | `#7fc8ff` | `#0b4fa8` | syntax number |
-| `--syn-com` | `#9aa4b2` | `#5a6370` | syntax comment (italic) |
+| `--add-bg` / `--add-fg` | `#14301d` / `#d3f8d9` | `#e5f3ea` / `#0f5a2b` | diff added |
+| `--del-bg` / `--del-fg` | `#3a1a1c` / `#ffdcd8` | `#fbe9ea` / `#8f1a23` | diff removed |
 
-`api/tests/test_ui_a11y_db.py` computes the contrast of the text pairs the stylesheet draws (status colours on their tints and on the surfaces, text and link colours, the primary button) at 4.5:1 in both themes, and `--border-strong` at 3:1. Diff, syntax and hatch pairs are not covered by it.
+`api/tests/test_ui_a11y_db.py` computes the contrast of the text pairs the stylesheet draws (status colours on their tints and on the surfaces, text and link colours, the primary button) at 4.5:1 in both themes, and `--border-strong` at 3:1. The diff's added and removed lines are among them; hatch pairs are not.
 
 ### 1.2 Type
 
@@ -75,7 +69,7 @@ Self-host (no CDN). Three variable woff2 files, `font-display: swap`, normal sty
 - Radius: `--radius-chip: 4px` (chip, tag, branch pill), `--radius-ctl: 6px` (button, stage node, input, segment group), `--radius-panel: 12px` (panel, table, estimate), `--radius-pill: 999px` (badge, label, flag).
 - Borders: 1 px `--border` on panels and tables, 1 px `--border-strong` on controls. Chips use `1px solid currentColor`; dashed for test-edit and unscored. Skipped stage: dashed.
 - Shadows: **none** in the app's own components (the shared header's phone menu uses `--shadow`). The only elevation cue is the skipped-stage tooltip (no shadow, inverted colours: `background: var(--ink); color: var(--page)`). Selected segment: `box-shadow: inset 0 -2px 0 var(--accent)`. Running dot: `0 0 0 3px var(--run-bg)`.
-- Layout: `.wrap { max-width: var(--container); margin: 0 auto; padding: 0 var(--gutter) }`: `--container` is 1184 px, so 1120 px of content with a 32 px gutter, 16 px under 700 px. The header and footer use the same column. `.card` is a `--surface` box with a `--border` edge and 12 px radius (`.card-pad` adds 24 px). New-task grid `minmax(0,1.35fr) minmax(360px,1fr)` stacks under 1000 px. Detail layout is flex-wrap: main `flex: 999 1 640px`, sidebar `flex: 1 1 300px`.
+- Layout: `.wrap { max-width: var(--container); margin: 0 auto; padding: 0 var(--gutter) }`: `--container` is 1184 px, so 1120 px of content with a 32 px gutter, 16 px under 700 px. The header and footer use the same column. `.card` is a `--surface` box with a `--border` edge and 12 px radius (`.card-pad` adds 24 px). New-task grid `minmax(0,1.35fr) minmax(360px,1fr)` stacks under 1000 px. The task page's two columns are flex-wrap: pipeline `flex: 1 1 280px`, change `flex: 999 1 520px`.
 - Buttons about 45 px tall (`.btn-sm` smaller), inputs and selects 44 px; badge and chip 22 px; label pill 18 px; tag 18 px; flag 20 px.
 - Focus: `:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px }` globally.
 - Motion: only the running spinner (1.4 s linear rotate) and a 0.12 s chevron rotation and tooltip fade. `prefers-reduced-motion` disables the spinner.
@@ -85,15 +79,15 @@ Self-host (no CDN). Three variable woff2 files, `font-display: swap`, normal sty
 
 ## 2. Component inventory
 
-Naming: BEM-lite, prefix-free, matching the prototype so templates can be diffed against it. Every status or outcome is **icon + exact value text**; colour only reinforces. All status/outcome values are rendered from the enum value, never retyped, and a route test asserts the rendered vocabulary equals `TaskStatus` / `TaskOutcome` (plan section 5).
+Naming: BEM-lite, prefix-free, matching the prototype so templates can be diffed against it. Colour only reinforces: every status and outcome has words (and, outside the task page's status pill, an icon). A status reads its label (`ui/format.py::STATUS_LABELS`); an outcome reads its exact enum value. Tests iterate `TaskStatus` and `TaskOutcome`, so a new member fails them.
 
 ### 2.1 Status badge (`macros/badge.html`)
 
 ```html
-<span class="badge b-{{ key }}"><svg class="i" viewBox="0 0 16 16" aria-hidden="true">...</svg>{{ status.value }}</span>
+<span class="badge b-{{ key }}"><svg class="i" viewBox="0 0 16 16" aria-hidden="true">...</svg>{{ status_labels[status.value] }}</span>
 ```
 
-Pill, 22 px, mono 12/500, tinted fill. Class map: `queued -> b-queued`, `running -> b-running`, `pr_opened -> b-pr`, `completed -> b-completed`, `conflicting -> b-conflicting`, `failed -> b-failed`. Icons: queued dashed circle (`circle r=5.5 stroke-dasharray="2.4 2.2"`); running spinner (`<g class="spin">` faint full circle + quarter arc); pr_opened git-pull-request glyph; completed circle with inner square (stop); conflicting triangle with bang; failed circle with x. Only running animates.
+Pill, 22 px, mono 12/500, tinted fill; the text is Queued, Running, PR opened, Completed, Conflicting or Failed. On the task page it is larger (14 px sans 600) and drops the icon. Class map: `queued -> b-queued`, `running -> b-running`, `pr_opened -> b-pr`, `completed -> b-completed`, `conflicting -> b-conflicting`, `failed -> b-failed`. Icons: queued dashed circle (`circle r=5.5 stroke-dasharray="2.4 2.2"`); running spinner (`<g class="spin">` faint full circle + quarter arc); pr_opened git-pull-request glyph; completed circle with inner square (stop); conflicting triangle with bang; failed circle with x. Only running animates.
 
 ### 2.2 Outcome chip (`macros/chip.html`)
 
@@ -108,28 +102,25 @@ Square-ish (4 px radius), outlined, 22 px, mono 12, deliberately a different sha
 
 `passed_with_test_edit` carries an approval segment: `<span class="sub" title="Approved by {{ approver }}">check approved</span>` or `<span class="sub pending">clock not approved</span>` (`.sub`: left dashed divider, `margin-left 3px; padding-left 7px`; `.pending` text is `--ink`). Approval state comes from `test_edit_approved_by` / `test_edit_approved_at` (null = not approved). `unscored` is a UI label for `outcome IS NULL`, not an enum member (section 4).
 
-### 2.3 Stage strip (`macros/stage_strip.html`)
+### 2.3 Pipeline list (`pipeline_step` in `_macros.html`)
 
-```html
-<section aria-labelledby="pl"><h2 id="pl" class="sr">Pipeline</h2>
-<ol class="strip">
-  <li class="stage st-passed"><span class="nm">{icon}Retrieve</span><span class="sm"><b>passed</b> · 4.2 s</span></li>
-  ... Plan, Edit, Test, Review ...
-  <li class="tailgrp" aria-label="Delivery"><ol class="strip" style="flex-wrap:nowrap">Push, PR</ol></li>
-</ol></section>
-```
+An `<ol class="card pipeline">` under an `h2` "Pipeline": one row per step, divided by 1 px rules. Each row is the state word (600, coloured), a middle dot, the step name, and one 14 px `--ink-2` line of detail.
 
-Node: `flex: 1 1 150px; min-width: 132px`, 6 px radius, 1 px border, 3 px top rule in `--sc`, icon + name (600), then mono `<b>state</b> · duration`. Delivery group (Push, PR) sits after a dashed vertical divider, nodes 112 px. State classes:
+| step | `task_stages.stage` rows | done detail |
+|---|---|---|
+| Prepare | `instance`, `preflight`, `embedder`, `clone`, `index`, `retrieve`, `verify_baseline`, `record_baseline`, `baseline_files`, `branch` | "Cloned, indexed, tests run before any change" (only the parts that have a row) |
+| Agent | `agent`, `review` | "Submitted on attempt N, <model>" |
+| Verify | none; derived from scored test runs | "X passed, Y failed", plus ", no regressions" only when the outcome is `passed` |
+| Review | none; always "Not run" | "You review the pull request" (or "No pull request to review"), plus the file count |
+| Pull request | `merge_target`, `squash`, `push`, `pr`, `finalize` | "Opened #N against <branch>", only when `pr_url` exists |
 
-| state | class | rule colour | icon | extras |
-|---|---|---|---|---|
-| pending | `st-pending` | `--border-strong` | dashed circle | text "pending", "not reached" when a prior stage failed |
-| running | `st-running` | `--run` | spinner | `running · 0:41` live elapsed |
-| passed | `st-passed` | `--ok` | circle-check | duration |
-| failed | `st-failed` | `--danger` | circle-x | `--danger-bg` fill, `--danger` border, duration |
-| skipped | `st-skipped` | transparent | circle-slash | hatched fill, dashed, tooltip |
-
-Skipped node is a `<button type="button" aria-describedby="tip-plan">` containing `<span class="tip" role="tooltip" id="tip-plan">not used yet</span>`; the tooltip shows on `:hover` and `:focus-visible`. Durations: under 10 s one decimal (`4.2 s`), under 1 min `45 s`, else `1 m 48 s`; running shows `m:ss`. The word for the ok state is "passed" in the prototype; see section 4 item 9 (recommend `ok`).
+| state | class | word | look |
+|---|---|---|---|
+| done | `st-ok` | Done | `--ok` word |
+| running | `st-running` | Running | `--run` word; detail names the current stage and its elapsed time |
+| failed | `st-failed` | Failed | `--danger` word and detail on `--danger-bg` |
+| pending | `st-pending` | Pending | `--ink-2` word |
+| skipped | `st-skipped` | Not reached, Not run, Stopped or Not opened | `--ink-2` word |
 
 ### 2.4 Table row (`macros/task_row.html`)
 
@@ -154,11 +145,11 @@ Skipped node is a `<button type="button" aria-describedby="tip-plan">` containin
 - **Low history** (3 tasks): a `.flag` ("triangle low history", `--warn` on `--warn-bg`, pill, 20 px) next to the label; p90 clipped to the cap (`$0.90 – $2.00`); basis "Median of the last 3 tasks on this repo. Too few to be reliable; p90 is clipped to the $2.00 cap."
 - **Empty**: `.none` "No estimate yet" (16/24 600 muted), empty bar, basis "No history yet, capped at $2.00." The page may still be submitted; the hard stop is $2.00 (`budget_usd`).
 
-### 2.6 Diff block (`macros/diff.html`)
+### 2.6 Diff block (`diff_block` in `_macros.html`)
 
-Whole-diff `<details class="diff" open>` with summary: chevron, `<h2>Diff</h2>`, optional `.tag` ("not pushed" on a task with no PR), "N files changed", `.stat` (`+7` in `--ok`, `−4` in `--danger`, U+2212). Per file `<details class="file" open>` with a sticky summary (`--surface-2`): chevron, path (mono 600), `.tag` modified/added/deleted/renamed, `.stat` right aligned. Body: `<div class="code" role="region" aria-label="Diff of {path}" tabindex="0">` with rows `<div class="dl add|del|hunk|ctx">` as a 3-column grid `44px 44px 1fr` (old gutter, new gutter, text), `min-width: 620px`, `overflow-x: auto`. Text cell is `white-space: pre`; the sign is real text in `<span class="sg">+</span>` (`-`, space). Gutter cells get `--add-gutter` / `--del-gutter`. Syntax spans `k f s nu cm` use the `--syn-*` tokens. Chevron is a native `<details>` marker replaced by an SVG rotating 90 degrees when open.
+A card headed "Change · <path>", "Change · N files" or "Change". Mono 13 px, line height 1.9; each line is `<div class="dl add|del|ctx">` with the sign as real text, tinted by kind, and no line-number columns or syntax colours. One modified file has no file header; several files, or an added, deleted or renamed one, get a header each. A file's first hunk header is not drawn; later ones separate the hunks. The code scrolls sideways inside `<div class="code" role="region" aria-label="Diff of {path}" tabindex="0">`. A change that was not pushed is folded in a `<details>` and tagged "not pushed". With nothing to show, the card says why: withheld (benchmark), still running, no changes, or no diff recorded.
 
-Build note: `tasks.patch_diff` is raw unified diff text, so the server must parse it (hunk headers, line numbers) and escape every line (the diff is attacker-influenced). Syntax highlighting needs a new dependency (Pygments) or must be dropped; recommended: ship without highlighting first (`k f s nu cm` classes unused), add later. Cap rendering (suggest 2,000 lines or 300 KB) with a "diff truncated, N lines" note.
+`tasks.patch_diff` is parsed on the server and every line escaped (the diff is attacker-influenced). Capped at 2,000 lines or 300 KB with a note.
 
 ### 2.7 Test-runs table (`macros/test_runs.html`)
 
@@ -184,7 +175,7 @@ Build note: `tasks.patch_diff` is raw unified diff text, so the server must pars
 
 ## 3. Pages
 
-Shared shell (`base.html`): `<header class="topbar">` (the website's header: text wordmark, Repositories, Benchmark, Docs, Account, theme button; its CSS is copied from `site.css` between the `chrome:start`/`chrome:end` markers), a `.subbar` row (breadcrumbs, spacer, primary action), `<main class="wrap">`, then the website's footer. The header's Benchmark and Docs links, the phone menu's Demo and Pricing and the footer go to the website at `UI_SITE_URL`. One `<html data-theme>`; the theme class lives on the root so every fragment inherits it with no client state. All times: `<time datetime="ISO" title="ISO">` with a relative label; the title attribute is the absolute time.
+Shared shell (`base.html`): `<header class="topbar">` (the website's header: text wordmark, Repositories, Benchmark, Docs, Account, theme button; its CSS is copied from `site.css` between the `chrome:start`/`chrome:end` markers), a `.subbar` row (breadcrumbs, spacer, primary action; the repositories and task pages drop it), `<main class="wrap">`, then the website's footer. The header's Benchmark and Docs links, the phone menu's Demo and Pricing and the footer go to the website at `UI_SITE_URL`. One `<html data-theme>`; the theme class lives on the root so every fragment inherits it with no client state. All times: `<time datetime="ISO" title="ISO">` with a relative label; the title attribute is the absolute time.
 
 Repositories (`/ui/repos`) has no `.subbar`. An `h1` with the count under it ("N connected through your GitHub App") sits beside a "Find a repository" search box, which `ui.js` uses to filter the rows by name (the box stays hidden without script; "No repository matches that search." when none does). Below is one card with a divider between repositories, sorted by name. Each row: the name in mono, linking to its task list; a second line with the last task ("Last task: issue #1, pull request opened", "No tasks yet", or "You need push access to start a task"), the default branch, a `private` tag and "All tasks"; the last task's status as a pill with its own human label (`.repo-pill`, not the `badge` macro); then "New task", filled when the repository has tasks and outlined when it has none, or a grey "Read only" pill. "Last task" never means a benchmark task.
 
@@ -230,32 +221,25 @@ Form fields posted: `issue_number`, `target_branch` (the prototype names them `i
 
 The estimate is repo-level (it does not depend on the issue), so the confirm fragment can be a cached render. The server must filter issues locally from a short-lived (suggest 60 s) cached GitHub list; one GitHub call per keystroke is not acceptable. Branch list from `GET /repos/{id}/branches`; invalid branch returns 422 (plan section 4), shown as an inline `.hint` error under the select.
 
-### 3.3 Task detail, finished (`pr_opened`, `completed`, `conflicting`)
+### 3.3 Task detail (`/ui/tasks/{id}`)
 
-Order: `.head` (back link "All tasks"; `h1` with mono `#issue_number` and issue title; `.metaline`: status badge, outcome chip, "targets [branch]", "started ...", "ran 4 m 12 s", PR link), stage strip, then `.layout` with main column (Result panel, Diff panel, Test runs panel) and sidebar (`dl.panel.facts`).
+One column, top to bottom:
 
-Result panel `dl.result`: Stop reason (mono value plus one-sentence gloss, section 4), Outcome (chip plus `score_reason`, see item 11), Pull request (`owner/name#503` link, arrow, branch pill, "no merge conflicts" or the conflict note). For `conflicting`, add the conflicting files from `conflict_reason`. For `passed_with_test_edit`, show `test_edit_justification` and the approval line (the prototype has no panel for this; section 4).
+1. The repository name (mono 14, links to its task list), then the `h1` "#N title" (34 px, 28 px on a phone).
+2. Status pill, outcome chip, "Pull request #N", and when they apply a `benchmark` tag and a "no heartbeat" flag.
+3. Four tiles: Time, Cost ("Cost so far" while live), Agent steps (model calls of the `agent` stage that did not error), Tests (passed / ran of the latest scored attempt).
+4. Two columns: left the Pipeline list (2.3) and the "Was failing, now passes" card; right the change (2.6). They stack on a narrow screen.
+5. Below: the error block (failed only), the Result panel (stop reason, outcome and score sentence, test-edit justification and sign-off, pull request or why there is none, conflict note; finished tasks only), the test-runs table, and a facts card (issue, target branch, started, cost against the cap, task id).
 
-Sidebar facts, in order: Status, Outcome, Stop reason, Issue (link to `issue_url`), Target branch, Pull request, Cost ("$1.12 of $2.00 cap" with `.costbar`), Started (absolute mono), Duration, Task (short id).
+"Was failing, now passes" lists up to 10 test ids that failed or xfailed before the change and passed in the last scored attempt. It exists only for a finished task that is not a benchmark task, only in the HTML, and is hidden when empty.
 
-No polling once terminal: the page is rendered once, with no `hx-trigger`.
+### 3.4 Running and queued
 
-### 3.4 Task detail, running (not designed in the prototype; derived from the component sheet)
+Everything inside `#live` is one fragment, `GET /ui/tasks/{id}/live`, polled every 3 s; it answers 286 once the task is terminal. While live there is no Result panel and no "Was failing, now passes" card, and the change card says it appears when the task finishes.
 
-Same page, status `running` or `queued`. Pipeline strip shows `st-running` with live elapsed time, later nodes `st-pending`, earlier `st-passed`; Result panel replaced by a single line "Running: {stage}" (no stop reason, outcome `unscored`, no PR); Diff panel hidden until `patch_diff` exists; Test runs fills as attempts land; sidebar cost shows "so far".
+### 3.5 Failed
 
-| fragment | endpoint | trigger |
-|---|---|---|
-| pipeline strip | `GET /ui/tasks/{id}/pipeline` | `every 3s` |
-| facts sidebar (status, cost so far, duration) | `GET /ui/tasks/{id}/facts` | `every 3s` |
-| test runs | `GET /ui/tasks/{id}/test-runs` | `every 3s`, `outerHTML` |
-| head metaline | `GET /ui/tasks/{id}/head` | `every 3s` |
-
-Each fragment returns HTTP 286 once the task is terminal (HTMX stops polling after applying it); the final render includes the Result and Diff panels. Elapsed time ticks client-side from `datetime` on a `<time>` element only if wanted; otherwise it updates per poll. A running task whose `heartbeat_at` is stale (more than 90 s, tune to the 30 s beat) should show a "no heartbeat" flag: not in the prototype, see section 4.
-
-### 3.5 Task detail, failed (`failed`)
-
-Same shell, with the error block (2.9) between `.head` and the strip. Differences from 3.3: metaline shows `no PR`, outcome chip `unscored`; sidebar gains a "Failed stage" row (mono 600 `--danger`) before Outcome; Result panel states stop reason `—` ("The agent never stopped on its own; the pipeline failed first."), Outcome `unscored` ("Not scored because no attempt finished."), Pull request "None. Nothing was pushed."; Diff panel closed by default with a "not pushed" tag; strip shows the failing node `st-failed` and later nodes `st-pending` ("not reached"); test-runs table shows the aborted attempt (`—` counts, Errors 1, "run aborted").
+The failing step is marked in the pipeline list and later steps read "Not reached". The error block names the step, says repolace itself broke, and shows the stored message (host paths scrubbed; withheld for a benchmark task).
 
 ---
 
@@ -303,21 +287,9 @@ Existing columns are on `shared/repolace_shared/db/models.py` (`main`). `task_st
 | estimate p50/p90, basis, n | new task | planned `GET /repos/{id}/tasks/estimate` |
 | list total ("of 148"), status counts | list | `COUNT(*)` and `GROUP BY status` over the repo's non-benchmark tasks (new) |
 
-### 4.2 Stage mapping (UI node to `task_stages.stage`)
+### 4.2 Stage mapping
 
-The strip has five nodes plus two delivery nodes; the pipeline records sixteen real stage names. Mapping per plan section 5:
-
-| UI node | `task_stages.stage` rows | duration |
-|---|---|---|
-| Retrieve | `clone`, `index`, `retrieve` | sum of the three |
-| Plan | none | always `skipped`, tooltip "not used yet" (until Phase 2 roles) |
-| Edit | `agent` | `agent` duration minus the Test time that ran inside it (see gap below) |
-| Test | `verify_baseline`, `record_baseline`, plus scored runs | `verify_baseline` plus `SUM(task_test_runs.duration_seconds)` for attempts >= 1 |
-| Review | `review` (and the gate) | `review` |
-| Push | `squash`, `push` | sum |
-| PR | `pr` | `pr` |
-
-`instance`, `preflight`, `embedder`, `baseline_files`, `branch`, `finalize` have no node: fold them into the neighbouring node or ignore. Node state: failed if any of its rows failed; running if any running; passed if all present rows `ok`; pending otherwise ("not reached" when an earlier node failed).
+See the table in 2.3. Every stage name `pipeline/repolace_pipeline/run.py` writes belongs to exactly one step, and a test reads that file to hold it. A step is failed if any of its rows failed, else running if any is running.
 
 ### 4.3 Fields shown that have NO source today
 
