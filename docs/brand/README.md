@@ -13,8 +13,11 @@ either generic (a "verified" tick), unreadable at 16 px, or both. Revisit only w
 
 Rules: clear space around the word is the height of the `o`; never add a tagline, italics, an underline or a two-tone
 split of "repo" and "lace" (it makes the name read as two words); the colour accent belongs to the favicon tile, not the
-word. In the site UI the wordmark is live text (`.mark` in `site.css`) at the same settings, because Fraunces is already
-loaded; the SVG files exist for places that cannot load the font.
+word. In the website's and the app's headers the wordmark is live text at the same settings, because Fraunces is already
+loaded; the SVG files exist for places that cannot load the font. The header and footer CSS (`.topbar .mark` included)
+is written in `site/static/site.css` between the `chrome:start` and `chrome:end` markers, and copied byte for byte into
+`site/benchmark_site/style.css` and `ui/static/app.css` (paths under `api/repolace_api/`); tests fail if a copy differs.
+The app does not serve a favicon yet.
 
 Regenerate with `docs/brand/build_logo.py` (its docstring has the command). The first round of concepts and the brief
 that rejected the stock marks were written to `/tmp/repolace-logo/` and are not kept.

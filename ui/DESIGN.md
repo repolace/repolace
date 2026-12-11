@@ -56,9 +56,9 @@ Families, the public website's: **Geist** (`--sans`) for UI; **Fraunces** (`--se
 
 | token | spec | use |
 |---|---|---|
-| `--t-title` | Fraunces 22/28, 560 | page `h1` |
+| `--t-title` | Fraunces 28/34, 560 | page `h1` |
 | `--t-heading` | Sans 16/24, 600 | error block title |
-| `--t-section` | Sans 14/20, 600 | panel `h2`, step heads, brand |
+| `--t-section` | Sans 14/20, 600 | panel `h2`, step heads |
 | `--t-body` | Sans 14/20, 400/500 | default |
 | `--t-meta` | Sans 12/16, 400 | hints, notes, th |
 | `--t-figure` | Mono 22/28, 600 | estimate range |
@@ -69,14 +69,14 @@ Self-host (no CDN). Three variable woff2 files, `font-display: swap`, normal sty
 ### 1.3 Space, radius, border, shadow, motion
 
 - Space scale (px): 4, 8, 12, 16, 20, 32 -> `--space-1 .. --space-6` (4,8,12,16,20,32). Gaps of 6, 10, 14 appear ad hoc; round to the scale or keep as literals inside components.
-- Radius: `--radius-chip: 4px` (chip, tag, branch pill), `--radius-ctl: 6px` (button, stage node, input, segment group), `--radius-panel: 8px` (panel, table, estimate), `--radius-pill: 999px` (badge, label, flag).
+- Radius: `--radius-chip: 4px` (chip, tag, branch pill), `--radius-ctl: 6px` (button, stage node, input, segment group), `--radius-panel: 12px` (panel, table, estimate), `--radius-pill: 999px` (badge, label, flag).
 - Borders: 1 px `--border` on panels and tables, 1 px `--border-strong` on controls. Chips use `1px solid currentColor`; dashed for test-edit and unscored. Skipped stage: dashed.
-- Shadows: **none**. The only elevation cue is the skipped-stage tooltip (no shadow, inverted colours: `background: var(--ink); color: var(--page)`). Selected segment: `box-shadow: inset 0 -2px 0 var(--accent)`. Running dot: `0 0 0 3px var(--run-bg)`.
+- Shadows: **none** in the app's own components (the shared header's phone menu uses `--shadow`). The only elevation cue is the skipped-stage tooltip (no shadow, inverted colours: `background: var(--ink); color: var(--page)`). Selected segment: `box-shadow: inset 0 -2px 0 var(--accent)`. Running dot: `0 0 0 3px var(--run-bg)`.
 - Layout: `.wrap { max-width: 1376px; margin: 0 auto; padding: 0 32px }`, 16 px under 900 px. New-task grid `minmax(0,1.35fr) minmax(360px,1fr)` stacks under 1000 px. Detail layout is flex-wrap: main `flex: 999 1 640px`, sidebar `flex: 1 1 300px`.
 - Controls 32 px tall; badge and chip 22 px; label pill 18 px; tag 18 px; flag 20 px.
 - Focus: `:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px }` globally.
 - Motion: only the running spinner (1.4 s linear rotate) and a 0.12 s chevron rotation and tooltip fade. `prefers-reduced-motion` disables the spinner.
-- Icons: 16x16 inline SVG, `stroke: currentColor; stroke-width: 1.6; fill: none; round caps`, rendered at 14 px (18 px for brand). Ship a Jinja macro file `_icons.html`; icon paths are in the prototype markup (section 2 names each).
+- Icons: 16x16 inline SVG, `stroke: currentColor; stroke-width: 1.6; fill: none; round caps`, rendered at 14 px. The brand is the text wordmark, not an icon. Ship a Jinja macro file `_icons.html`; icon paths are in the prototype markup (section 2 names each).
 
 ---
 
@@ -130,7 +130,7 @@ Skipped node is a `<button type="button" aria-describedby="tip-plan">` containin
 
 ### 2.4 Table row (`macros/task_row.html`)
 
-`<tr id="task-{{ task.id }}" class="{{ 'is-live' if live }}" hx-get=".../row" hx-trigger="every 3s" hx-swap="outerHTML">` (the hx attributes exist only on queued/running rows, so a row that finishes stops polling when the server returns it without them). Columns, in order: Issue (`#n` mono subtle + title link, width 34%), Target branch (`.branch` pill with branch glyph), Status (`.stcell`: badge + optional `.note`), Outcome (chip), Cost USD (right aligned mono, `.sofar` "so far" under it when running), Started (`<time datetime title>` muted, relative), PR (`#503` link with PR glyph, or `—` with `aria-label="No PR"`). Table: `min-width: 1080px` inside `.tablewrap { overflow-x:auto; border; radius 8 }`, `<caption class="sr">`, `th scope="col"`, hover `--surface-2`, live row `--row-live`.
+`<tr id="task-{{ task.id }}" class="{{ 'is-live' if live }}" hx-get=".../row" hx-trigger="every 3s" hx-swap="outerHTML">` (the hx attributes exist only on queued/running rows, so a row that finishes stops polling when the server returns it without them). Columns, in order: Issue (`#n` mono subtle + title link, width 34%), Target branch (`.branch` pill with branch glyph), Status (`.stcell`: badge + optional `.note`), Outcome (chip), Cost USD (right aligned mono, `.sofar` "so far" under it when running), Started (`<time datetime title>` muted, relative), PR (`#503` link with PR glyph, or `—` with `aria-label="No PR"`). Table: `min-width: 1080px` inside `.tablewrap { overflow-x:auto; border; radius --radius-panel }` (inside a `.panel` it drops its own border), `<caption class="sr">`, `th scope="col"`, hover `--surface-2`, live row `--row-live`.
 
 `.note` under the badge (12/16, max 280 px): `<span class="k">key</span>value`. Keys: `stage` (running: current stage, `Test · attempt 1`), `conflict` (conflicting: file list), `stop` (completed: `agent_stop_reason`), `error` (failed: `Stage: message`, class `.note.err`, `--danger`).
 
@@ -172,6 +172,7 @@ Build note: `tasks.patch_diff` is raw unified diff text, so the server must pars
 
 ### 2.9 Empty states and error blocks
 
+- Every empty panel or table cell (`.empty`) is centred; panels and table cells have 48 px of vertical padding; its first paragraph is the headline (16/24, 600, `--ink`) and the rest is `--ink-2`.
 - Empty list: one `<td colspan="7" class="empty">` "No tasks match `status=...` and `outcome=...`." plus a "Clear filters" button. A repo with no tasks at all needs its own copy (not in the prototype): "No tasks yet" and a primary "New task" button.
 - No issue matches: `.empty` "No open issues match `"q"`."; step 3 with no pick: "Pick an issue in step 1 to see where the PR will go and what it should cost."
 - Error block (failed task, above the pipeline): `section.err[aria-labelledby]` with `--danger-bg` fill and `--danger-line` border: head row (icon, `h2` "Failed in {Stage}: {short message}", right-aligned `.when` "attempt 1 · 05:43:52"), a plain paragraph explaining that repolace broke, not a verdict on the issue, and the outcome stays `unscored`, then `<pre class="msg">` (mono 12/20, `--log-bg`, `white-space: pre-wrap`, bold exception name in `--danger`).
@@ -180,7 +181,11 @@ Build note: `tasks.patch_diff` is raw unified diff text, so the server must pars
 
 ## 3. Pages
 
-Shared shell (`base.html`): `<header class="topbar">` (the website's header: text wordmark, Repositories, Benchmark, Docs, Account, theme button; its CSS is copied from `site.css` between the `chrome:start`/`chrome:end` markers), a `.subbar` row (breadcrumbs, spacer, primary action), `<main class="wrap">`, then the website's footer. One `<html data-theme>`; the theme class lives on the root so every fragment inherits it with no client state. All times: `<time datetime="ISO" title="ISO">` with a relative label; the title attribute is the absolute time.
+Shared shell (`base.html`): `<header class="topbar">` (the website's header: text wordmark, Repositories, Benchmark, Docs, Account, theme button; its CSS is copied from `site.css` between the `chrome:start`/`chrome:end` markers), a `.subbar` row (breadcrumbs, spacer, primary action), `<main class="wrap">`, then the website's footer. The header's Benchmark and Docs links, the phone menu's Demo and Pricing and the footer go to the website at `UI_SITE_URL`. One `<html data-theme>`; the theme class lives on the root so every fragment inherits it with no client state. All times: `<time datetime="ISO" title="ISO">` with a relative label; the title attribute is the absolute time.
+
+Repositories (`/ui/repos`) is one panel with a divider between repositories; each row has the name, branch, "Tasks" and "New task" (or a `read only` tag).
+
+Long repository, branch and issue names wrap (`overflow-wrap: anywhere`, grid tracks `minmax(0, ...)`), so no page scrolls sideways on a phone; only tables and diffs scroll, inside their own box.
 
 Route scheme (UI router, HTML; JSON API from plan section 4 stays UUID-keyed): the prototype uses `acme/ledger` slugs, so UI pages resolve `owner/name` to the repo and use the task UUID for tasks.
 
