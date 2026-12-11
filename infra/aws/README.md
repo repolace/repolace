@@ -244,7 +244,7 @@ The likely cause, not confirmed, is the local `config.yml` overriding the tunnel
 7. Set the App's webhook URL to `<public_url>/github/webhook` and check that a delivery answers 200.
 8. Update the App's setup URL and callback URL, and the OAuth callback URL, to `public_url`.
 
-The prices in the plan were from memory and have not been checked.
+The prices in the plan were from memory and are to be checked.
 
 ## Honest limits
 
