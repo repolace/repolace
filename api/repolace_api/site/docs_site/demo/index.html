@@ -47,13 +47,12 @@
 <div class="doc-wrap">
   <aside class="doc-side">
     <nav aria-label="Documentation">
-      <p class="doc-side-h">Documentation</p>
-      <ul class="doc-list" id="doc-side-list"><li><a href="/documentation/">Overview</a></li><li><a href="/documentation/architecture/">Architecture</a></li><li><a href="/documentation/getting-started/">Getting started</a></li><li><a href="/documentation/demo/" aria-current="page">The demo run</a><ol class="doc-toc"><li><a href="#what-you-can-look-at">What you can look at</a></li><li><a href="#how-it-was-made">How it was made</a></li><li><a href="#what-it-shows-and-what-it-does-not">What it shows, and what it does not</a></li><li><a href="#problems-found-in-this-very-run">Problems found in this very run</a></li></ol></li><li><a href="/documentation/benchmark/">Benchmark</a></li><li><a href="/documentation/security/">Security</a></li></ul>
+      <ul class="doc-list" id="doc-side-list"><li><a href="/documentation/">Getting started</a></li><li><a href="/documentation/architecture/">Architecture</a></li><li><a href="/documentation/benchmark/">Benchmark</a></li><li><a href="/documentation/demo/" aria-current="page">Demo run</a><ol class="doc-toc"><li><a href="#what-you-can-look-at">What you can look at</a></li><li><a href="#how-it-was-made">How it was made</a></li><li><a href="#what-it-shows-and-what-it-does-not">What it shows, and what it does not</a></li><li><a href="#problems-found-in-this-very-run">Problems found in this very run</a></li></ol></li><li><a href="/documentation/security/">Security</a></li><li><a href="/documentation/overview/">Overview</a></li><li><a href="/documentation/getting-started/">Developer setup</a></li></ul>
     </nav>
   </aside>
   <details class="doc-top">
     <summary>Documentation pages</summary>
-    <nav aria-label="Documentation, compact"><ul class="doc-list" id="doc-top-list"><li><a href="/documentation/">Overview</a></li><li><a href="/documentation/architecture/">Architecture</a></li><li><a href="/documentation/getting-started/">Getting started</a></li><li><a href="/documentation/demo/" aria-current="page">The demo run</a></li><li><a href="/documentation/benchmark/">Benchmark</a></li><li><a href="/documentation/security/">Security</a></li></ul></nav>
+    <nav aria-label="Documentation, compact"><ul class="doc-list" id="doc-top-list"><li><a href="/documentation/">Getting started</a></li><li><a href="/documentation/architecture/">Architecture</a></li><li><a href="/documentation/benchmark/">Benchmark</a></li><li><a href="/documentation/demo/" aria-current="page">Demo run</a></li><li><a href="/documentation/security/">Security</a></li><li><a href="/documentation/overview/">Overview</a></li><li><a href="/documentation/getting-started/">Developer setup</a></li></ul></nav>
   </details>
   <main id="main" class="doc">
 <h1 id="the-demo-run">The demo run<a class="headerlink" href="#the-demo-run" title="Link to this section">#</a></h1>
@@ -83,7 +82,7 @@
 <li>The agent's fix handles the issue's example and the tests, but it introduces a small regression: an apostrophe inside an unquoted value (<code>msg = it's fine # comment</code>) is now read as an opening quote that never closes, so the trailing comment stays in the value. No test covers that, which is the reason the pull request says no person has reviewed it.</li>
 <li>The second run did not start by itself. The app's attempt to hand the task to the queue failed quietly with a broken pipe, because its queue client had kept a connection from before the broker was restarted, and the client did not reconnect. The row stayed queued until it was published by hand; left alone, the sweeper would have republished it after about five minutes. Fixed since: the client now replaces a dropped connection and tries the publish once more.</li>
 </ul>
-<nav class="doc-pager" aria-label="Pages"><a rel="prev" href="/documentation/getting-started/"><span>Previous</span>Getting started</a><a rel="next" href="/documentation/benchmark/"><span>Next</span>Benchmark</a></nav>
+<nav class="doc-pager" aria-label="Pages"><a rel="prev" href="/documentation/benchmark/"><span>Previous</span>Benchmark</a><a rel="next" href="/documentation/security/"><span>Next</span>Security</a></nav>
   </main>
 </div>
 <footer class="foot">

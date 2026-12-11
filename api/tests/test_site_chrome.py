@@ -110,8 +110,14 @@ def test_the_header_and_footer_link_where_they_should():
 @pytest.mark.parametrize("name", REPORTS)
 def test_a_reports_section_links_are_a_second_bar_and_point_at_real_sections(name):
     page = COPIES[name]
-    # Directly after the header: the stylesheet finds a report's header by that (`.topbar:has(+ .subnav)`).
-    assert re.search(r'</header>\s*<nav class="subnav" aria-label="Sections">', page)
+    if name == "benchmark_site":
+        # The benchmark page opens with a summary; its section links head the report below it, inside <main>. The
+        # header must still not stick there, or it would cover the bar that does.
+        assert page.index("<main") < page.index('class="wrap bm-summary"') < page.index('<nav class="subnav"') < page.index('id="headline"')
+        assert "body:has(main > .subnav) > .topbar { position: relative; }" in (SITE / name / "style.css").read_text()
+    else:
+        # Directly after the header: the stylesheet finds a report's header by that (`.topbar:has(+ .subnav)`).
+        assert re.search(r'</header>\s*<nav class="subnav" aria-label="Sections">', page)
     links = part(page, '<nav class="subnav"', "</nav>").links
     assert links
     for href, label in links:

@@ -43,6 +43,18 @@ def test_the_index_page_exists_and_every_page_has_a_title_and_one_h1():
         assert text.count("<h1") == 1, path
 
 
+def test_the_front_page_is_the_users_guide_and_its_sidebar_reaches_every_page():
+    front = (DOCS_SITE / "index.html").read_text()
+    assert "<title>Getting started - repolace documentation</title>" in front
+    assert "How your code is handled" in front and 'class="callout"' in front
+    side = front[front.index('<aside class="doc-side">') : front.index("</aside>")]
+    assert re.findall(r'<a href="([^"]+)"', side) == [
+        "/documentation/", "/documentation/architecture/", "/documentation/benchmark/", "/documentation/demo/",
+        "/documentation/security/", "/documentation/overview/", "/documentation/getting-started/",
+    ]
+    assert sorted(re.findall(r'<a href="([^"]+)"', side)) == sorted(PAGE_URLS)
+
+
 @pytest.mark.parametrize("url", PAGE_URLS)
 async def test_each_public_page_is_served(url):
     async with client() as c:

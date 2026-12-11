@@ -125,6 +125,75 @@ async def test_benchmark_report_headlines_the_official_run_and_labels_the_substi
     assert 'D.runs["sweep-4"]' in hero.text and "hand-stated substitution" in hero.text
 
 
+def _text(fragment: str) -> str:
+    return " ".join(re.sub(r"<[^>]*>", " ", fragment).split())
+
+
+async def test_benchmark_summary_opens_on_the_official_figure_with_its_caveats():
+    async with site_client() as client:
+        page = (await client.get("/benchmark/")).text
+    summary = page[page.index('class="wrap bm-summary"') : page.index('<nav class="subnav"')]
+    assert page.count("<h1") == 1 and ">29 of 54 attempts passed</h1>" in summary
+    intro = _text(summary[: summary.index("</section>")])
+    for needed in ("SWE-bench Verified", "53.7%", "35 to 72%", "probably seen", "first measurement, not a score", "pull requests was not measured"):
+        assert needed in intro, needed
+    # The hand-built substitution's rate is never part of the summary.
+    assert "64.8" not in summary
+
+
+def test_benchmark_summary_figures_are_the_recorded_ones_on_the_rows_they_belong_to():
+    """The summary is typed HTML, so every figure in it is rebuilt here from the committed data."""
+    results = json.loads(content.DATA_FILE.read_text())
+    replication = json.loads((ROOT / "BENCHMARK" / "data" / "replication.json").read_text())
+    figures = {f["label"]: f for f in replication["figures"]}
+    html = (Path(content.DATA_FILE).parents[1] / "benchmark_site" / "index.html").read_text()
+    rows = {}
+    for row in re.findall(r"<tr><th scope=\"row\">(.*?)</tr>", html, re.DOTALL):
+        name, rest = row.split("<span", 1)
+        note, cells = rest.split("</th>", 1)
+        rows[name] = (_text("<span" + note), [_text(c) for c in re.findall(r"<td>(.*?)</td>", cells)])
+    none = ["Not reported"] * 3
+
+    def interval(low, high, scale=1, places=1):
+        return f"{round(low * scale, places):g} to {round(high * scale, places):g}%"
+
+    def money(cost):
+        return [f"${cost['mean_cost_usd']:.2f}", f"${cost['cost_per_pass_usd']:.2f}", f"{cost['median_latency_s']:,.0f} s"]
+
+    official = results["headlines"]["sweep4_official"]
+    assert rows["Headline (sweep-4)"][1] == [f"{official['passed']}/{official['planned']}", interval(*official["boot_ci_instances"], places=0), *none]
+    # Cost and time belong to the 54 final rows (the substitution), never to the official 29/54 row.
+    final = results["headlines"]["combined_final_outcomes"]
+    note, cells = rows["Headline, lost rows re-run"]
+    assert "Substituted by hand" in note
+    assert cells == [f"{final['passed']}/{final['planned']}", interval(*final["boot_ci_instances"], places=0),
+                     f"${results['cost']['final_rows']['mean']:.2f}", f"${results['cost']['usd_per_pass_final_rows']:.2f}",
+                     f"{results['latency_s']['final_rows']['median']:,.0f} s"]
+    six = figures["sweep-6 official"]
+    assert rows["Repeat (sweep-6)"][1] == [f"{six['passed']}/{six['planned']}", interval(*six["ci_bootstrap_instances"], scale=100), *none]
+    substituted = figures["sweep-6 substituted"]
+    note, cells = rows["Repeat, lost rows re-run"]
+    assert "Substituted by hand" in note
+    assert cells == [f"{substituted['passed']}/{substituted['planned']}", interval(*substituted["ci_bootstrap_instances"], scale=100),
+                     *money(replication["cost"]["sweep-6 substituted"])]
+    # sweep-pr-1's report is not committed; docs/operations.md records it.
+    recorded = (ROOT / "docs" / "operations.md").read_text()
+    assert rows["With pull requests (sweep-pr-1)"][1] == ["11/18", "39 to 83%", "$0.64", "$1.04", "896 s"]
+    for needed in ("11 of 18 (61%)", "39 to 83%", "$0.64 mean per task", "$1.04 per pass", "median 896 s"):
+        assert needed in recorded, needed
+
+    stops = html[html.index('id="note-stops"') :]
+    assert f"{results['stop_reason']['step_cap_share']:.0f}% of the 54 tasks" in stops and "lost rows re-run" in stops
+    # The bars are drawn from the same three results, as SVG attributes.
+    drawn = [tuple(map(float, m)) for m in re.findall(r'class="bm-ci" x="([\d.]+)%" y="6" width="([\d.]+)%".*?\n\s*<rect class="bm-point" x="([\d.]+)%"', html)]
+    expected = [(low, high, rate) for low, high, rate in (
+        (*official["boot_ci_instances"], official["rate"]),
+        (*(round(v * 100, 1) for v in six["ci_bootstrap_instances"]), round(six["rate"] * 100, 1)),
+        (39, 83, 61),
+    )]
+    assert [(low, round(low + width, 1), rate) for low, width, rate in drawn] == expected
+
+
 async def test_pricing_is_labelled_preview_and_has_no_checkout():
     async with site_client() as client:
         html = (await client.get("/pricing")).text

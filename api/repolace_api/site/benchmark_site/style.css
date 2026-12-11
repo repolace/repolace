@@ -48,6 +48,9 @@
   --stage: #1a1a19;
   --stage-ink: #f0efec;
   --on-fill: #ffffff;
+  --track: #eeeeea;
+  --interval: #a9c6ee;
+  --warn-ink: #7f5600;
   --shadow: 0 1px 2px rgba(11, 11, 11, 0.06), 0 8px 24px -12px rgba(11, 11, 11, 0.18);
   --serif: "Fraunces", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
   --sans: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -82,6 +85,9 @@
     --s-r2: #9085e9;
     --s-m1: #008300;
     --stage: #101010;
+    --track: #2a2a27;
+    --interval: #2f4f7d;
+    --warn-ink: #e0b458;
     --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px -12px rgba(0, 0, 0, 0.7);
   }
 }
@@ -108,6 +114,9 @@
   --s-r2: #9085e9;
   --s-m1: #008300;
   --stage: #101010;
+  --track: #2a2a27;
+  --interval: #2f4f7d;
+  --warn-ink: #e0b458;
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px -12px rgba(0, 0, 0, 0.7);
 }
 
@@ -230,6 +239,50 @@ h2 {
   margin-bottom: 1.1rem;
 }
 h3 { font-family: var(--sans); font-weight: 600; font-size: 1.0625rem; letter-spacing: -0.005em; margin: 2rem 0 0.5rem; }
+
+/* ---------- the summary above the report (/benchmark/ only). Every rule is under .bm-summary: the retrieval, demo and
+   documentation pages import this stylesheet. ---------- */
+.bm-summary { display: flex; flex-direction: column; gap: 48px; padding-top: 56px; padding-bottom: 72px; }
+.bm-summary h1, .bm-summary h2, .bm-summary p { margin: 0; max-width: none; letter-spacing: normal; }
+.bm-intro { display: flex; flex-direction: column; gap: 12px; }
+.bm-summary .bm-intro h1 { font-family: var(--serif); font-weight: 560; font-size: 44px; line-height: 1.12; }
+.bm-summary .bm-intro p { max-width: 44em; font-size: 18px; color: var(--ink-2); }
+.bm-chart { display: flex; flex-direction: column; gap: 20px; padding: 28px; }
+.bm-summary .bm-chart h2 { font-family: var(--sans); font-weight: 700; font-size: 18px; line-height: 1.55; }
+.bm-bar { display: flex; flex-direction: column; gap: 6px; }
+.bm-bar-label { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0 12px; }
+.bm-bar-value { font-family: var(--mono); white-space: nowrap; }
+.bm-track { height: 20px; background: var(--track); border-radius: 4px; }
+.bm-track svg { display: block; overflow: visible; }
+.bm-ci { fill: var(--interval); }
+.bm-point { fill: var(--accent-ink); }
+.bm-axis { display: flex; justify-content: space-between; font: 400 13px/1.55 var(--mono); color: var(--ink-2); }
+.bm-runs { display: flex; flex-direction: column; gap: 16px; }
+.bm-summary .bm-runs h2 { font-family: var(--serif); font-weight: 560; font-size: 28px; line-height: 1.55; }
+.bm-scroll { position: relative; overflow-x: auto; } /* positioned, so the hidden cell text stays inside the scroller */
+.bm-runs table { width: 100%; min-width: 760px; border-collapse: separate; border-spacing: 0; overflow: clip; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+.bm-runs th, .bm-runs td { padding: 14px 16px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--border); }
+.bm-runs tbody tr:last-child > * { border-bottom: 0; }
+.bm-runs thead th:first-child { width: 34%; }
+.bm-runs thead th:nth-child(3) { width: 18%; }
+.bm-runs thead th:nth-child(n+4), .bm-runs thead th:nth-child(2) { width: 12%; }
+.bm-run-note { display: block; font-weight: 400; font-size: 14px; color: var(--ink-2); }
+.bm-run-note.bm-warn { color: var(--warn-ink); }
+.bm-notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 24px; }
+.bm-notes section { border-top: 3px solid var(--ink); padding-top: 16px; }
+.bm-summary .bm-notes h2 { margin-bottom: 8px; font-family: var(--sans); font-weight: 700; font-size: 19px; line-height: 1.55; }
+.bm-summary .bm-notes p { color: var(--ink-2); }
+@media (max-width: 700px) {
+  .bm-summary { gap: 32px; padding-top: 32px; padding-bottom: 48px; }
+  .bm-summary .bm-intro h1 { font-size: 34px; }
+  .bm-chart { padding: 20px 16px; }
+}
+/* Below the summary the section links open the report. The header does not stick there, as on the other reports. */
+body:has(main > .subnav) > .topbar { position: relative; }
+main > .subnav { border-top: 1px solid var(--border); }
+/* The report's own headline is a second-level heading here, under the summary's h1. */
+.hero h2#headline { font-size: clamp(2rem, 4.4vw, 3.4rem); line-height: 1.08; max-width: 24ch; margin: 0; }
+.hero h2#headline .n { font-weight: 720; font-feature-settings: "lnum" 1; }
 
 /* ---------- hero ---------- */
 .hero { padding: clamp(2.5rem, 7vw, 5.5rem) 0 0; }

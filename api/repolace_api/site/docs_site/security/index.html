@@ -47,13 +47,12 @@
 <div class="doc-wrap">
   <aside class="doc-side">
     <nav aria-label="Documentation">
-      <p class="doc-side-h">Documentation</p>
-      <ul class="doc-list" id="doc-side-list"><li><a href="/documentation/">Overview</a></li><li><a href="/documentation/architecture/">Architecture</a></li><li><a href="/documentation/getting-started/">Getting started</a></li><li><a href="/documentation/demo/">The demo run</a></li><li><a href="/documentation/benchmark/">Benchmark</a></li><li><a href="/documentation/security/" aria-current="page">Security</a><ol class="doc-toc"><li><a href="#two-separate-dangers">Two separate dangers</a></li><li><a href="#the-sandbox">The sandbox</a></li><li><a href="#the-source-never-carries-git">The source never carries .git</a></li><li><a href="#host-side-git">Host-side git</a></li><li><a href="#the-agents-authority-comes-from-its-tools">The agent&#x27;s authority comes from its tools</a></li><li><a href="#the-no-oracle-protocol">The no-oracle protocol</a></li><li><a href="#prompt-injection">Prompt injection</a></li><li><a href="#public-and-private-are-separate-processes">Public and private are separate processes</a></li><li><a href="#secrets">Secrets</a></li><li><a href="#what-is-not-protected">What is not protected</a></li></ol></li></ul>
+      <ul class="doc-list" id="doc-side-list"><li><a href="/documentation/">Getting started</a></li><li><a href="/documentation/architecture/">Architecture</a></li><li><a href="/documentation/benchmark/">Benchmark</a></li><li><a href="/documentation/demo/">Demo run</a></li><li><a href="/documentation/security/" aria-current="page">Security</a><ol class="doc-toc"><li><a href="#two-separate-dangers">Two separate dangers</a></li><li><a href="#the-sandbox">The sandbox</a></li><li><a href="#the-source-never-carries-git">The source never carries .git</a></li><li><a href="#host-side-git">Host-side git</a></li><li><a href="#the-agents-authority-comes-from-its-tools">The agent&#x27;s authority comes from its tools</a></li><li><a href="#the-no-oracle-protocol">The no-oracle protocol</a></li><li><a href="#prompt-injection">Prompt injection</a></li><li><a href="#public-and-private-are-separate-processes">Public and private are separate processes</a></li><li><a href="#secrets">Secrets</a></li><li><a href="#what-is-not-protected">What is not protected</a></li></ol></li><li><a href="/documentation/overview/">Overview</a></li><li><a href="/documentation/getting-started/">Developer setup</a></li></ul>
     </nav>
   </aside>
   <details class="doc-top">
     <summary>Documentation pages</summary>
-    <nav aria-label="Documentation, compact"><ul class="doc-list" id="doc-top-list"><li><a href="/documentation/">Overview</a></li><li><a href="/documentation/architecture/">Architecture</a></li><li><a href="/documentation/getting-started/">Getting started</a></li><li><a href="/documentation/demo/">The demo run</a></li><li><a href="/documentation/benchmark/">Benchmark</a></li><li><a href="/documentation/security/" aria-current="page">Security</a></li></ul></nav>
+    <nav aria-label="Documentation, compact"><ul class="doc-list" id="doc-top-list"><li><a href="/documentation/">Getting started</a></li><li><a href="/documentation/architecture/">Architecture</a></li><li><a href="/documentation/benchmark/">Benchmark</a></li><li><a href="/documentation/demo/">Demo run</a></li><li><a href="/documentation/security/" aria-current="page">Security</a></li><li><a href="/documentation/overview/">Overview</a></li><li><a href="/documentation/getting-started/">Developer setup</a></li></ul></nav>
   </details>
   <main id="main" class="doc">
 <h1 id="security">Security<a class="headerlink" href="#security" title="Link to this section">#</a></h1>
@@ -262,7 +261,7 @@
 <li><strong>The public-site deployment on AWS and the worker deployment have each been exercised only partly.</strong> The AWS path deploys on every push to <code>main</code>. A nightly backup was restored into a scratch database once, with an empty table, and the instance was rebooted once and came back by itself. A restore with rows and a rollback under a real failure have not been tested.</li>
 <li><strong>Indexing is per repository, not per commit</strong>, so concurrent product tasks on one repository can see each other's index.</li>
 </ul>
-<nav class="doc-pager" aria-label="Pages"><a rel="prev" href="/documentation/benchmark/"><span>Previous</span>Benchmark</a></nav>
+<nav class="doc-pager" aria-label="Pages"><a rel="prev" href="/documentation/demo/"><span>Previous</span>Demo run</a><a rel="next" href="/documentation/overview/"><span>Next</span>Overview</a></nav>
   </main>
 </div>
 <footer class="foot">
