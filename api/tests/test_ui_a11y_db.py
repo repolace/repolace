@@ -138,7 +138,12 @@ TEXT_PAIRS = [
     ("--ink", "--surface-3"),
     ("--ink-2", "--surface-3"),
     *(("--accent-ink", bg) for bg in ("--page", "--surface", "--surface-2", "--row-live", "--sel-bg")),
-    ("--page", "--ink"),  # the primary button
+    ("--page", "--ink"),  # the skip link and the skipped-stage tooltip
+    ("--surface", "--ink"),  # the dark button
+    ("--on-primary", "--primary"),  # the primary button
+    ("--on-primary", "--primary-hover"),
+    *(("--link-hover", bg) for bg in ("--page", "--surface", "--surface-2")),
+    ("--ink-2", "--bar"),  # the header's links
     ("--surface", "--accent-ink"),  # a finished step number
 ]
 
@@ -152,7 +157,7 @@ class TestContrast:
 
     @pytest.mark.parametrize(
         ("block", "surface"),
-        [("light", "#fcfcfb"), ("dark", "#1a1a19")],
+        [("light", "#ffffff"), ("dark", "#1a1a19")],
     )
     def test_control_borders_reach_3_to_1_on_the_surface(self, block, surface):
         values = re.findall(r"--border-strong: (#[0-9a-f]{6})", CSS)

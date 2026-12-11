@@ -3,8 +3,8 @@
 @import url("/benchmark/style.css");
 
 /* ---------- layout ---------- */
-.doc-wrap { display: grid; grid-template-columns: 15rem minmax(0, 1fr); column-gap: clamp(2rem, 5vw, 4.5rem); max-width: 78rem; margin: 0 auto; padding: 2.2rem var(--gutter) 0; align-items: start; }
-.doc-side { position: sticky; top: calc(var(--nav-h) + 1rem); max-height: calc(100vh - var(--nav-h) - 2rem); overflow-y: auto; font-size: 0.9rem; padding-bottom: 1rem; }
+.doc-wrap { display: grid; grid-template-columns: 15rem minmax(0, 1fr); column-gap: clamp(2rem, 5vw, 4.5rem); max-width: var(--container); margin: 0 auto; padding: 2.2rem var(--gutter) 0; align-items: start; }
+.doc-side { position: sticky; top: 5.5rem; max-height: calc(100vh - 6.5rem); overflow-y: auto; font-size: 0.9rem; padding-bottom: 1rem; }
 .doc-side-h { margin: 0 0 0.6rem; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); }
 .doc-list, .doc-toc { list-style: none; margin: 0; padding: 0; }
 .doc-list > li > a { display: block; padding: 0.4rem 0.6rem; border-radius: 6px; color: var(--ink); text-decoration: none; }
@@ -27,7 +27,7 @@
 /* ---------- the page ---------- */
 .doc { min-width: 0; max-width: 70ch; }
 .doc > :first-child { margin-top: 0; }
-.doc h1 { font-family: var(--serif); font-weight: 540; font-size: clamp(2rem, 5vw, 2.9rem); line-height: 1.08; letter-spacing: -0.02em; margin: 0 0 1.2rem; font-variation-settings: "opsz" 120; }
+.doc h1 { font-family: var(--serif); font-weight: 560; font-size: clamp(2rem, 5vw, 2.9rem); line-height: 1.12; margin: 0 0 1.2rem; }
 .doc h2 { font-family: var(--serif); font-weight: 560; font-size: clamp(1.45rem, 3vw, 1.85rem); line-height: 1.15; letter-spacing: -0.012em; max-width: none; margin: 2.8rem 0 0.8rem; padding-top: 1.6rem; border-top: 1px solid var(--border); }
 .doc h3 { font-size: 1.15rem; margin: 2rem 0 0.5rem; }
 .doc h4 { font-size: 1rem; margin: 1.5rem 0 0.4rem; }

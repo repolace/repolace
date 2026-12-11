@@ -23,6 +23,7 @@ pytestmark = pytest.mark.anyio
 SHARED = [
     "--page", "--surface", "--ink", "--ink-2", "--muted", "--grid", "--axis", "--border", "--wash",
     "--accent", "--accent-ink", "--shadow", "--serif", "--sans", "--mono", "--gutter", "--ease",
+    "--bar", "--border-strong", "--link-hover", "--primary", "--primary-hover", "--on-primary", "--container",
 ]
 CONTEXTS = {
     "light": re.compile(r"^:root \{(.*?)^\}", re.DOTALL | re.MULTILINE),
@@ -45,7 +46,31 @@ def test_shared_tokens_are_identical_to_the_reports(label, css, context):
     for name in SHARED:
         assert other.get(name) == report.get(name), f"{name} differs in {context}: {label}={other.get(name)!r} report={report.get(name)!r}"
         compared += name in report
-    assert compared >= (17 if context == "light" else 10), f"only {compared} tokens compared in {context}"
+    assert compared >= (24 if context == "light" else 16), f"only {compared} tokens compared in {context}"
+
+
+def _contrast(a: str, b: str) -> float:
+    def luminance(colour: str) -> float:
+        channels = [int(colour[i : i + 2], 16) / 255 for i in (1, 3, 5)]
+        r, g, bl = (c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in channels)
+        return 0.2126 * r + 0.7152 * g + 0.0722 * bl
+
+    high, low = sorted((luminance(a), luminance(b)), reverse=True)
+    return (high + 0.05) / (low + 0.05)
+
+
+@pytest.mark.parametrize("context", list(CONTEXTS))
+def test_the_sites_control_borders_and_text_colours_have_enough_contrast(context):
+    """The app's pairs are checked in test_ui_a11y_db.py; this is the website's header, buttons, links and inputs."""
+    t = declarations(SITE_CSS, context)
+    for background in ("--surface", "--page"):
+        assert _contrast(t["--border-strong"], t[background]) >= 3.0, ("input border", background)
+    for text, background in [
+        ("--on-primary", "--primary"), ("--on-primary", "--primary-hover"), ("--surface", "--ink"),
+        ("--ink-2", "--bar"), ("--ink-2", "--page"), ("--ink-2", "--surface"),
+        *((link, bg) for link in ("--accent-ink", "--link-hover") for bg in ("--page", "--surface")),
+    ]:
+        assert _contrast(t[text], t[background]) >= 4.5, (text, background, round(_contrast(t[text], t[background]), 2))
 
 
 def test_the_apps_fonts_are_byte_identical_copies_of_the_reports_with_every_licence():
