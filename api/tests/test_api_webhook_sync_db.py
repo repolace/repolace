@@ -16,6 +16,7 @@ from repolace_api.config import get_settings
 from repolace_api.deps import get_github_client
 from repolace_api.routes.github import router as github_router
 from repolace_shared.db.models import GithubInstallation, RegisteredRepo
+from repolace_shared.github.client import RepoListTooLargeError
 from repolace_shared.github.schemas import Installation, Repository
 from sqlalchemy import select
 
@@ -131,6 +132,19 @@ async def test_a_github_error_is_a_502_and_writes_nothing(db_session, db_session
 
     assert response.status_code == 502
     assert await repos_by_id(db_session) == {}
+
+
+async def test_a_repo_list_over_the_page_cap_is_a_502_and_deactivates_nothing(db_session, db_session_factory):
+    class TooMany(SyncGithub):
+        async def list_installation_repos(self, installation_id: int) -> list[Repository]:
+            raise RepoListTooLargeError("too many")
+
+    await seed_repo(db_session, github_repo_id=1)
+
+    response = await deliver(db_session_factory, TooMany(), "installation_repositories", "added")
+
+    assert response.status_code == 502
+    assert (await repos_by_id(db_session))[1].is_active is True
 
 
 async def test_an_installation_of_an_account_not_on_the_allowlist_is_acknowledged_and_writes_nothing(
