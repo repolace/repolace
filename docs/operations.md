@@ -112,7 +112,7 @@ TELEMETRY_OTLP_ENDPOINT=http://otel-collector:4318
 TELEMETRY_OTLP_TOKEN=local
 ```
 
-Open <http://localhost:3000> (`admin`, and `GRAFANA_ADMIN_PASSWORD` or `admin`). The `repolace` folder has three dashboards: tasks, cost and model, queue and worker. A row in "Recent tasks" opens that task's trace, and a trace links to its logs. Error text is withheld from the exported logs; read it on the host by task id.
+Open <http://localhost:3000> (`admin`, and `GRAFANA_ADMIN_PASSWORD` or `admin`). The home page is an overview: whether the worker is reporting, the queue, tasks, spend and the latest log lines. The `repolace` folder has three more dashboards: tasks, cost and model, queue and worker. A row in "Recent tasks" opens that task's trace, and a trace links to its logs. Error text is withheld from the exported logs; read it on the host by task id.
 
 To show each finished task's Timeline on its page, also set `TEMPO_URL=http://tempo:3200` in `infra/api.env`. The API reads the trace; the browser never reaches Tempo. If Tempo is down or the trace has expired, the section says so and the rest of the page works.
 
