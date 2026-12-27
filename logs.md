@@ -81,3 +81,11 @@ Entry format: `## YYYY-MM-DD - short title`, then bullets. Mark anything not che
 - `repolace-eval select --instances-dir eval/instances-v2 --seed 0 --count 45 --max-per-repo 15`, the same dataset, filters and seed as v1 (which used count 25 and 6 per repository). Only the two caps change. Fixed here before the command was run; no agent has seen any new instance.
 - v2 is its own set. The v1 headline (18 instances) does not change, and no figure may mix the two.
 - No sweep is planned on it: gold validation makes no model call, and an agent run needs the user's approval.
+
+## 2026-12-27 - Benchmark set v2 selected; run history; sweep-e1 examined
+
+- `eval/instances-v2/`: 36 instances selected and 37 rejected with the parameters above. All 18 v1 instances are in it with identical files, plus 18 new ones: 9 pytest and 9 sphinx. So it is larger, not broader: 30 of the 36 come from those two repositories.
+- **Not validated.** The two gold runs need private bench repositories for the 18 new instances, which needs the user's approval and token. Until then no instance of v2 may be used in a run.
+- `repolace-eval history` writes `BENCHMARK/HISTORY.md`, one line per exported run. `sweep-pr-1` is not in it, because it was never exported to `BENCHMARK/data/`.
+- `sweep-e1` (early-edit nudge) examined, closing the open item: 31/54. McNemar on run index 0 is 2 to 0 for the substituted baseline (p = 0.5); over all runs no instance did better and four did worse (sign test p = 0.125, exploratory); the median first edit was call 11 against 11.5. Source: `BENCHMARK/site/data/report.json`, `comparisons`. It stays unmerged.
+- Mistake: PR #103 was pushed after running only the API tests, and a repository-wide scan in `shared/tests` failed in CI. Fixed on its branch.

@@ -4,6 +4,7 @@ The Phase 1 headline run, preserved with its data and analysis: sweep-4 (single 
 
 | Path | What it is |
 |---|---|
+| `HISTORY.md` | Every recorded run, one line each. Written by `repolace-eval history --out BENCHMARK/HISTORY.md` |
 | `REPORT.md` | The write-up: headline and its definitions, lost rows, per-instance and per-repository results, stop reasons, step use, cost and latency, sensitivity, limits |
 | `data/tasks.csv` | One row per task of both sweeps (66 rows: 54 + 12): outcome, stop reason, latency, calls, tokens, cost, scored attempts. Exported from the database |
 | `data/tool_use.csv` | Per-task tool-call counts and the call number of the first edit (61 tasks with model calls). Derived from `llm_calls` |
