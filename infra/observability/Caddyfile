@@ -1,0 +1,22 @@
+# The only way to read a trace from outside this host: one GET, by trace id, with the read token. Tempo itself has
+# no login. The token is not the collector's, so a sender cannot read and a reader cannot send.
+{
+	admin off
+	auto_https off
+}
+
+:3201 {
+	@trace {
+		method GET
+		path_regexp ^/api/v2/traces/[0-9a-f]{32}$
+		header Authorization "Bearer {$TEMPO_READ_TOKEN}"
+	}
+	handle @trace {
+		reverse_proxy tempo:3200 {
+			header_up -Authorization
+		}
+	}
+	handle {
+		respond 401
+	}
+}

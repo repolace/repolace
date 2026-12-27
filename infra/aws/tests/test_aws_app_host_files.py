@@ -197,3 +197,9 @@ def test_workflow_triggers_on_the_files_the_host_runs():
 
 def test_workflow_uses_no_stored_secret():
     assert "secrets." not in WORKFLOW
+
+
+def test_the_maintenance_worker_gets_telemetry_settings_and_nothing_else_from_the_worker_secret():
+    """It has no env file, so compose passes it these two from stack.env."""
+    assert "grep -E '^TELEMETRY_OTLP_(ENDPOINT|TOKEN)=' \"${APP_DIR}/worker.env\" || true\n} > \"${APP_DIR}/stack.env\"" in DEPLOY
+    assert DEPLOY.count('"${APP_DIR}/worker.env"') == 3, "fetched, moved into place, and read for those two"

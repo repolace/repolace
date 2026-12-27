@@ -157,6 +157,8 @@ done
   printf 'REDIS_PASSWORD=%s\n' "$(cat "${APP_DIR}/secrets/redis_password")"
   printf 'RABBITMQ_PASSWORD=%s\n' "$(cat "${APP_DIR}/secrets/rabbitmq_password")"
   printf 'DATA_DIR=%s\nWORKSPACE_PARENT_DIR=%s\nDOCKER_SOCKET=/run/user/%s/docker.sock\n' "${DATA_DIR}" "${WORKSPACE_PARENT_DIR}" "${uid}"
+  # The maintenance worker has no env file on purpose (no provider keys), so its telemetry settings travel here.
+  grep -E '^TELEMETRY_OTLP_(ENDPOINT|TOKEN)=' "${APP_DIR}/worker.env" || true
 } > "${APP_DIR}/stack.env"
 chown root:root "${APP_DIR}/stack.env"
 chmod 0600 "${APP_DIR}/stack.env"

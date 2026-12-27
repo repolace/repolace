@@ -57,7 +57,8 @@ def test_every_panel_and_alert_reads_a_metric_and_labels_that_exist(expr):
 
 def test_ports_are_on_localhost_and_images_are_pinned():
     for name, service in SERVICES.items():
-        assert all(port.startswith("127.0.0.1:") for port in service["ports"]), name
+        # The collector's address is a variable for the AWS host; unset, it is localhost like the rest.
+        assert all(port.startswith(("127.0.0.1:", "${OTLP_BIND:-127.0.0.1}:")) for port in service["ports"]), name
         assert re.search(r":v?\d+\.\d+\.\d+$", service["image"]), name
         assert service["mem_limit"] and service["profiles"] == ["observability"], name
 

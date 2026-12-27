@@ -246,6 +246,42 @@ The likely cause, not confirmed, is the local `config.yml` overriding the tunnel
 
 The prices in the plan were from memory and are to be checked.
 
+## The observability host
+
+**`RepolaceObsStack`: written and tested on a laptop; not deployed.** One `t4g.medium` (Amazon Linux 2023, arm64) in the app host's subnet, running
+`infra/observability/` plus `compose.aws.yml`. It exists only when `obs_account` is given, so the other stacks' commands are unchanged.
+About $32 a month (prices looked up on 2026-12-27: instance $24.53, 50 GiB of gp3 $4.00, public IPv4 address $3.65).
+
+| Port | What | Who can reach it |
+|---|---|---|
+| 4318 | the collector, with `TELEMETRY_OTLP_TOKEN` | the app host's security group |
+| 3201 | one trace by id, with `TEMPO_READ_TOKEN` (`infra/observability/Caddyfile`) | the app host's security group |
+| 3000 | Grafana, with a login | localhost: SSM port forwarding |
+
+Both open ports need a token because a container on the app host leaves from the same address as the worker. The traffic is plain HTTP inside
+the VPC. The disk holds 14 days of telemetry, has no snapshots and is deleted with the stack.
+
+**First deploy**, every AWS command with `--profile repolace`:
+
+1. Create the secret `repolace-obs-env` in the console, as plain text (not JSON), three different values of at least 32 letters and digits:
+   `TELEMETRY_OTLP_TOKEN=...`, `TEMPO_READ_TOKEN=...`, `GRAFANA_ADMIN_PASSWORD=...`.
+2. Deploy the stack. `obs_bootstrap_ref` is a commit on GitHub, because root runs what is fetched at it.
+
+   ```
+   npx aws-cdk deploy RepolaceObsStack --profile repolace -c obs_account=<account id> -c obs_ami_id=ami-... -c obs_bootstrap_ref=<40-hex sha> \
+     -c obs_vpc_id=vpc-... -c obs_subnet_id=subnet-... -c obs_zone=us-east-1a -c obs_app_security_group_id=sg-...
+   ```
+3. On the host, through SSM: `/opt/repolace/deploy-obs.sh <40-hex sha>`. It ends by sending a trace, reading it back, and checking that
+   requests without the right token get a 401. Run it again with a newer sha to upgrade; there is no workflow for it.
+4. Add to `repolace-app-worker-env`: `TELEMETRY_OTLP_ENDPOINT` (the stack's `OtlpEndpoint` output) and `TELEMETRY_OTLP_TOKEN`. Add to
+   `repolace-app-api-env`: the same two, plus `TEMPO_URL` (the `TempoUrl` output) and `TEMPO_TOKEN` (the value of `TEMPO_READ_TOKEN`).
+5. Deploy the app. To turn telemetry off again, empty those settings and deploy.
+
+Grafana: `aws ssm start-session --profile repolace --target <instance id> --document-name AWS-StartPortForwardingSession --parameters portNumber=3000,localPortNumber=3000`,
+then <http://localhost:3000>. The admin password is read on the first boot only; change it in Grafana afterwards.
+
+A replaced instance has a new address, so steps 3 to 5 are repeated. If the host is down, tasks and the app are unaffected: spans are dropped.
+
 ## Honest limits
 
 A single VM is not highly available: recovery is a reboot (everything restarts at boot), a nightly backup and the

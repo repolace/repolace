@@ -26,7 +26,7 @@ services:
       # What a sender must present. `local` is for a laptop, where the port is on localhost only.
       TELEMETRY_OTLP_TOKEN: ${TELEMETRY_OTLP_TOKEN:-local}
     volumes: ["./collector.yaml:/etc/otelcol/config.yaml:ro"]
-    ports: ["127.0.0.1:4318:4318"]
+    ports: ["${OTLP_BIND:-127.0.0.1}:4318:4318"]
     mem_limit: 256m
     depends_on: [tempo, prometheus, loki]
 

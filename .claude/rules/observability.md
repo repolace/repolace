@@ -18,6 +18,8 @@ paths:
 - **`shared/tests/test_observability_config.py` holds the panels and alerts to the code**: every attribute the collector reads is in `telemetry.ATTRIBUTES`, and every metric and label a panel names exists. Rename a span attribute and it fails there, not as an empty panel.
 - **A silent maintenance worker is an alert**, because the queue gauges are sent only when measured.
 
+- **On AWS it has its own VM in the app host's VPC** (`infra/aws/stacks/obs_stack.py`, written, not deployed). Two ports, open to the app host's security group only, each with its own token: Tempo has no login, so `Caddyfile` passes one request shape, a GET of one trace id. Grafana is reached by SSM port forwarding, never a hostname. `deploy-obs.sh` ends by sending a trace, reading it back and checking that wrong tokens are refused.
+
 ## Metrics and logs (decided)
 
 - **The app sends one kind of metric: the queue** (`tasks.queued`, `tasks.running`, `tasks.stale`, `tasks.oldest_queued_seconds`), measured from the rows every 60 s by the maintenance worker's `repolace.queue_stats`. Durations, failures, cost and tokens are derived from spans by the collector, so they cannot disagree with the traces. The gauges are sent once per measurement and never repeated on a timer, so a dead maintenance worker is a missing series, which can raise an alert, and not a stale number.

@@ -89,3 +89,10 @@ Entry format: `## YYYY-MM-DD - short title`, then bullets. Mark anything not che
 - `repolace-eval history` writes `BENCHMARK/HISTORY.md`, one line per exported run. `sweep-pr-1` is not in it, because it was never exported to `BENCHMARK/data/`.
 - `sweep-e1` (early-edit nudge) examined, closing the open item: 31/54. McNemar on run index 0 is 2 to 0 for the substituted baseline (p = 0.5); over all runs no instance did better and four did worse (sign test p = 0.125, exploratory); the median first edit was call 11 against 11.5. Source: `BENCHMARK/site/data/report.json`, `comparisons`. It stays unmerged.
 - Mistake: PR #103 was pushed after running only the API tests, and a repository-wide scan in `shared/tests` failed in CI. Fixed on its branch.
+
+## 2026-12-27 - AWS account verified; observability stack written, not deployed
+
+- PRs #103 (task-page Timeline) and #104 (benchmark set v2, run history) merged with every check passing.
+- The CLI profile `repolace` signs in to the app host's account as a non-root user. A read-only inventory found both existing stacks healthy, 4 of 8 vCPUs in use, no inbound rule on either host, and **no budget and no CloudWatch alarm**. Listing secret names timed out twice, so which secrets exist is unverified.
+- `RepolaceObsStack`, `bootstrap-obs.sh`, `deploy-obs.sh` and the trace proxy are written. The template synthesizes with the real network ids. `deploy-obs.sh` ran on a laptop's rootless daemon with the AWS and GitHub fetches stubbed: a first boot in 46 s and an upgrade in 38 s, each sending a trace and reading it back. That run found that the script checked Grafana before it had started; fixed. `bootstrap-obs.sh` has only had a syntax check.
+- CI now runs the AWS stack tests, which no pull request ran before.
