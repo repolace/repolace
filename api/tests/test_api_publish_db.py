@@ -1,5 +1,6 @@
 """`POST /repos/{id}/tasks` publishes the committed row, and a publish failure never fails the request."""
 
+import re
 import uuid
 
 import httpx
@@ -68,3 +69,20 @@ async def test_a_publish_failure_does_not_fail_the_request_and_the_row_stays_que
     assert await publisher.publish(uuid.uuid4()) is False
     row = (await db_session.execute(select(Task))).scalar_one()
     assert row.status is TaskStatus.QUEUED
+
+
+async def test_the_row_carries_the_trace_the_enqueue_started(db_session, db_session_factory):
+    from opentelemetry.sdk.trace import TracerProvider
+    from repolace_shared import telemetry
+
+    repo = await seed_repo(db_session)
+    telemetry.install_provider(TracerProvider(shutdown_on_exit=False))
+    try:
+        async with client_with(db_session_factory, RecordingPublisher()) as client:
+            response = await client.post(f"/repos/{repo.id}/tasks", json={"issue_number": 7})
+    finally:
+        telemetry.install_provider(None)
+
+    assert response.status_code == 201 and "traceparent" not in response.json()
+    row = (await db_session.execute(select(Task))).scalar_one()
+    assert re.fullmatch(r"00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}", row.traceparent)

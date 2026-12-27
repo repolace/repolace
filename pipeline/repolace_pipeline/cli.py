@@ -23,6 +23,8 @@ from repolace_agents.contracts import AgentRunner
 from repolace_shared.db.models import Task
 from repolace_shared.instances import InstanceError, load_instance_by_id
 from repolace_shared.logging import configure_logging
+from repolace_shared.telemetry import configure_telemetry
+from repolace_shared.telemetry import shutdown as shutdown_telemetry
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from repolace_pipeline.agent_runner import LLMAgent
@@ -159,7 +161,11 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     configure_logging("pipeline")
-    return asyncio.run(_run(args.task_id, agent=args.agent, no_pr=args.no_pr))
+    configure_telemetry("pipeline")
+    try:
+        return asyncio.run(_run(args.task_id, agent=args.agent, no_pr=args.no_pr))
+    finally:
+        shutdown_telemetry()
 
 
 if __name__ == "__main__":

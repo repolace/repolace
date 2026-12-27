@@ -60,6 +60,7 @@ from repolace_agents.resolver import resolve_conflicts
 from repolace_agents.tools import ToolBox, build_toolbox
 from repolace_gateway.budget import BudgetExceeded, BudgetLimit, TaskBudget, default_max_usd, task_scope
 from repolace_gateway.errors import LLMCallError
+from repolace_shared import telemetry
 from repolace_shared.db.models import (
     BASELINE_ATTEMPT,
     RegisteredRepo,
@@ -309,7 +310,8 @@ async def _stage(name: str):
         except Exception as exc:  # noqa: BLE001 -- the record is best-effort; the stage must still run
             log.error("pipeline.stage.record_failed", stage=name, error=_short(exc))
     try:
-        yield
+        with telemetry.span(f"stage.{name}", {"stage.name": name}):
+            yield
     except BaseException as exc:
         await _finish_stage(sink, row_id, name, "failed", exc)
         if isinstance(exc, Exception) and not isinstance(exc, PipelineError):
@@ -1377,31 +1379,92 @@ async def run_task(
         resolver=resolver,
     )
     progress = _Progress()
-    async with session_factory() as state:
-        task, repo = await _claim(state, task_id, claimed_by)
+    # The context-manager form, so the binding unwinds. Around the claim and the heartbeat too, so every
+    # line about a task names it.
+    with structlog.contextvars.bound_contextvars(task_id=str(task_id)):
+        async with session_factory() as state:
+            task, repo = await _claim(state, task_id, claimed_by)
 
-        # The context-manager form, so the binding unwinds. `bind_contextvars`
-        # is never unbound anywhere in this codebase and bleeds across tasks.
-        sink_token = _stage_sink.set(_StageSink(session_factory, task_id))
-        heartbeat = asyncio.create_task(_heartbeat(session_factory, task_id, heartbeat_interval))
-        try:
-            with structlog.contextvars.bound_contextvars(
-                task_id=str(task_id), repo=repo.full_name, issue_number=task.issue_number
+            with (
+                structlog.contextvars.bound_contextvars(repo=repo.full_name, issue_number=task.issue_number),
+                telemetry.span("task.run", _task_attributes(task), parent=task.traceparent) as span,
             ):
+                sink_token = _stage_sink.set(_StageSink(session_factory, task_id))
+                heartbeat = asyncio.create_task(_heartbeat(session_factory, task_id, heartbeat_interval))
                 try:
-                    return await _run_stages(
-                        state, session_factory, github, task, repo, backend, specs or {}, seams, progress
+                    result = await _run_to_a_result(
+                        state, session_factory, github, task, repo, backend, specs or {}, seams, progress, span.traceparent
                     )
-                except StageFailed as exc:
-                    return await _fail(state, session_factory, task_id, exc.stage, exc.message, progress)
-                except Exception as exc:  # noqa: BLE001 -- records the task as failed; cancellation is handled below
-                    return await _fail(state, session_factory, task_id, "unknown", _describe(exc), progress)
-                except BaseException as exc:
-                    # Ctrl-C or cancellation would otherwise leave the task
-                    # `running` forever with nothing to reap it.
-                    await _fail(state, session_factory, task_id, "interrupted", type(exc).__name__, progress)
-                    raise
-        finally:
-            # Always stopped and awaited, so it never outlives the task or raises after it.
-            await _stop_heartbeat(heartbeat)
-            _stage_sink.reset(sink_token)
+                finally:
+                    # Always stopped and awaited, so it never outlives the task or raises after it.
+                    await _stop_heartbeat(heartbeat)
+                    _stage_sink.reset(sink_token)
+                span.set(
+                    {
+                        "task.status": result.status.value,
+                        "task.outcome": result.outcome.value if result.outcome is not None else None,
+                        "task.stop_reason": result.stop_reason,
+                        "task.attempts": result.attempts,
+                        "task.cost_usd": result.cost_usd,
+                    }
+                )
+                if result.status is TaskStatus.FAILED:
+                    # `_fail` returned instead of raising, so the span would read as a success.
+                    span.failed("TaskFailed")
+                return result
+
+
+def _task_attributes(task: Task) -> dict[str, object]:
+    queued = (task.started_at - task.created_at).total_seconds() if task.started_at and task.created_at else None
+    return {
+        "task.id": str(task.id),
+        "task.benchmark": task.eval_run_id is not None,
+        "task.queue_seconds": queued,
+    }
+
+
+async def _store_traceparent(session_factory, task: Task, traceparent: str | None) -> None:
+    """Give a row that was enqueued with tracing off the trace this run started. Best-effort."""
+    if traceparent is None or task.traceparent is not None:
+        return
+    task_id = task.id
+
+    async def write() -> None:
+        async with session_factory() as session:
+            await session.execute(update(Task).where(Task.id == task_id).values(traceparent=traceparent))
+            await session.commit()
+
+    try:
+        await asyncio.wait_for(write(), STAGE_WRITE_TIMEOUT_SECONDS)
+    except Exception as exc:  # noqa: BLE001 -- telemetry must not fail the task
+        log.error("pipeline.traceparent.record_failed", error=_short(exc))
+
+
+async def _run_to_a_result(
+    state: AsyncSession,
+    session_factory,
+    github: GithubClient,
+    task: Task,
+    repo: RegisteredRepo,
+    backend: SandboxBackend,
+    specs: Mapping[str, RepoSpec],
+    seams: _Seams,
+    progress: _Progress,
+    traceparent: str | None,
+) -> RunResult:
+    """The stages, with every failure recorded on the row. Only cancellation still raises."""
+    # Read now: a rollback in `_fail` expires the instance.
+    task_id = task.id
+    try:
+        # Inside the handlers: the row is already `running`, and a cancellation here must settle it too.
+        await _store_traceparent(session_factory, task, traceparent)
+        return await _run_stages(state, session_factory, github, task, repo, backend, specs, seams, progress)
+    except StageFailed as exc:
+        return await _fail(state, session_factory, task_id, exc.stage, exc.message, progress)
+    except Exception as exc:  # noqa: BLE001 -- records the task as failed; cancellation is handled below
+        return await _fail(state, session_factory, task_id, "unknown", _describe(exc), progress)
+    except BaseException as exc:
+        # Ctrl-C or cancellation would otherwise leave the task
+        # `running` forever with nothing to reap it.
+        await _fail(state, session_factory, task_id, "interrupted", type(exc).__name__, progress)
+        raise

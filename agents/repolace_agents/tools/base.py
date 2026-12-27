@@ -34,6 +34,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Protocol
 
+from repolace_shared import telemetry
 from verify.protocol import ScriptResult, SuiteResult
 from verify.scoring import is_protected_path
 
@@ -537,6 +538,14 @@ class ToolBox:
         useful part is the tail (a traceback, a test summary) must trim its own
         output before it gets here.
         """
+        # The name is the model's text until it matches a tool.
+        name = call.name if call.name in self._tools else "unknown"
+        with telemetry.span("tool.call", {"tool.name": name}) as span:
+            outcome = await self._dispatch(call)
+            span.set({"tool.error": outcome.is_error})
+            return outcome
+
+    async def _dispatch(self, call: ToolCall) -> ToolOutcome:
         tool = self._tools.get(call.name)
         if tool is None:
             return self._cap(

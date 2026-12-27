@@ -18,6 +18,7 @@ from typing import Any
 
 import structlog
 from celery.signals import worker_init, worker_process_init, worker_process_shutdown
+from repolace_shared import telemetry
 from repolace_shared.logging import configure_logging
 
 from repolace_worker.bound import WorkerTimeout, bounded
@@ -187,6 +188,8 @@ def _on_worker_start(**_: Any) -> None:
 @worker_process_init.connect
 def _init_child(**_: Any) -> None:
     configure_logging("worker")
+    # In the child and never in `_on_worker_start`: the exporter's thread would not survive the fork.
+    telemetry.configure_telemetry("worker")
     if get_worker_settings().role != "task":
         # The maintenance worker needs the database and docker, nothing else: no model client,
         # no provider keys, no torch.
@@ -219,6 +222,7 @@ def _init_child(**_: Any) -> None:
 
 @worker_process_shutdown.connect
 def _close_child(**_: Any) -> None:
+    telemetry.shutdown()
     state = _state
     if state is None:
         return

@@ -11,6 +11,7 @@ import httpx
 import structlog
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field, ValidationError
+from repolace_shared import telemetry
 from repolace_shared.db.models import LLMCall, RegisteredRepo, Task, TaskOutcome, TaskStatus
 from repolace_shared.github.client import GithubClient
 from sqlalchemy import func, select, tuple_
@@ -261,21 +262,25 @@ async def enqueue_task(
     # Last, so the install-wide lock it takes is held only across the insert.
     await enforce_daily_spend_cap(db, spend_cap)
 
-    task = Task(
-        user_id=owner_id,
-        repo_id=repo.id,
-        issue_number=issue.number,
-        issue_title=issue.title,
-        issue_body=issue.body,
-        issue_url=issue.html_url,
-        target_branch=target_branch,
-        status=TaskStatus.QUEUED,
-        open_pr_on_failure=body.open_pr_on_failure,
-    )
-    db.add(task)
-    await db.commit()
-    # After the commit, and never fatal: the row is `queued`, which is what the sweeper republishes.
-    await publisher.publish(task.id)
+    # The root of the task's trace. Only here, once every refusal is behind us: a refused request starts no task.
+    with telemetry.span("task.enqueue") as span:
+        task = Task(
+            user_id=owner_id,
+            repo_id=repo.id,
+            issue_number=issue.number,
+            issue_title=issue.title,
+            issue_body=issue.body,
+            issue_url=issue.html_url,
+            target_branch=target_branch,
+            status=TaskStatus.QUEUED,
+            open_pr_on_failure=body.open_pr_on_failure,
+            traceparent=span.traceparent,
+        )
+        db.add(task)
+        await db.commit()
+        span.set({"task.id": str(task.id)})
+        # After the commit, and never fatal: the row is `queued`, which is what the sweeper republishes.
+        await publisher.publish(task.id)
 
     log.info(
         "repos.task.queued",
