@@ -58,3 +58,13 @@ Entry format: `## YYYY-MM-DD - short title`, then bullets. Mark anything not che
 - Run on the rootless daemon with synthetic tasks sent through `repolace_shared.telemetry`: all three signals arrive, a request without the token gets 401, every dashboard was rendered in headless Chromium and looked at, and one trace opened with its 17 spans.
 - Found: with running totals, `increase()` showed 0 tasks and no spend for the first tasks. Switched to delta storage; seven tasks sent across a collector restart then summed exactly ($0.28, 28 calls, 1 failed).
 - Not shown: a real task in it, following a trace to its logs by clicking, or the AWS copy.
+
+## 2026-12-27 - PR #101 merged; end-to-end tests
+
+- PR #101 (local Grafana stack) merged after 13 of 13 checks passed.
+- Branch `phase-3/e2e-tests`: `e2e/tests` enqueues through the API's own route and runs the task in a real Celery worker over RabbitMQ, with a scripted model. Passing: one pull request, the final row and one connected trace at a stub collector; a message delivered twice; a lost message republished by the sweeper in the same trace; a worker child killed mid-task (row `runner: abandoned`, no pull request, the next task runs); an unreachable collector.
+- The planted sentinel is in the pull request and in nothing the collector received, over the wire this time.
+- `test_with_the_real_sandbox` passed once on the rootless daemon: the repository's suite ran in real containers, still with a scripted model. It is not in CI.
+- Database tests added for `testruns.record_test_run`, the agent's search tool, and the waitlist insert under the site role's own grants. The plan also listed `github_sync.py`; the webhook and admin-command tests already cover it.
+- Found, not fixed: a maintenance worker told to stop while a job is running can hang for ever (Celery's shutdown reads a pipe that its embedded beat still holds open). Docker kills it after the grace period and every maintenance job is safe to repeat, so it costs a slow stop.
+- Found: Celery prefers the `CELERY_BROKER_URL` environment variable to the address passed to `Celery(broker=...)`. Both are the same in every deployment here.
