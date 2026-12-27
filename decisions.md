@@ -27,6 +27,16 @@ Entry format: `## YYYY-MM-DD - decision`, then **Decided by**, **Why**, **Reopen
 
 ---
 
+## 2026-12-27 - Phase 3 scope, hosting and spend
+
+- **Decided by:** the user, by approving the Phase 3 plan.
+- **What:** all of Phase 3 (tracing, metrics, logs, Grafana, the task page on real spans, the full test suite, benchmark growth). The Grafana stack runs on an AWS VM of its own. **No paid model runs**, so the grown benchmark set gets no pass rate yet (this replaces an earlier answer of up to $75). The AWS account is verified first, through the CLI profile `repolace`, and must be the app host's account.
+- **Settled defaults in that plan:** trace context is stored on the task row (`tasks.traceparent`), not in the Celery message, so it survives a republish by the sweeper. The live five-step view stays on `task_stages`, because a span is exported only when it ends. Grafana gets no public hostname. Benchmark tasks show no timeline.
+- **Why a separate VM:** the app host has 8 GiB and already runs the stores, torch and the sandboxes.
+- **Reopen if:** the VM's monthly price, looked up before the deploy, is not acceptable; or the user approves a sweep on the new instance set.
+
+---
+
 ## Pending (proposed, not decided)
 
 - None.

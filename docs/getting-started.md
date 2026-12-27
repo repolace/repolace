@@ -200,8 +200,11 @@ uv run --all-packages pytest -m docker                        # needs the Docker
 - Test file basenames must be unique across the repository, because there are no `__init__.py` files. This must print nothing:
 
   ```bash
-  find . -name 'test_*.py' -not -path './.venv/*' -not -path './*/.venv/*' | xargs -n1 basename | sort | uniq -d
+  git ls-files '*test_*.py' '*_support.py' | xargs -n1 basename | sort | uniq -d
   ```
+
+- A long suite can run as parallel shards. `REPOLACE_TEST_SHARD=0/4` runs the first quarter of the selected tests; give each shard its own `REPOLACE_TEST_DB_SUFFIX`.
+- `.github/workflows/ci.yml` runs every suite except `docker` on each pull request. Run the `docker` tests locally before merging a change to the sandbox.
 
 - After changing models, run `alembic check` from `api/`.
 - The first Docker test run builds an image and needs Docker Hub access once.

@@ -28,3 +28,10 @@ Entry format: `## YYYY-MM-DD - short title`, then bullets. Mark anything not che
 - Found while doing it: `sweep-e1` (early-edit nudge) is also a complete grid, 31 passed and 23 failed per `BENCHMARK/data/sweep-e1/counts.json`. `CLAUDE.md` used to list the early-edit nudge as unmeasured. Its comparison against the baseline was not examined and is not summarised in the docs. Open item.
 - The interval figures for r2 and m1 (35 to 76%, 20 to 65%) and the per-task costs come from the subagent's reading of `report.json` and were not re-checked by me. unverified.
 - Not changed: uncommitted `run.py` and `index.py` formatting, and untracked `log.json`; left out of the Phase 2 commit.
+
+## 2026-12-27 - Phase 3 started: every suite in CI
+
+- `.github/workflows/ci.yml` added. Before it, only `api/tests` and six site test files ran in CI (`deploy-app.yml`, `deploy-site.yml`).
+- Running every suite in a clean worktree with no `.env` found three failures that a developer machine hid. `api/tests/test_docs_site.py::test_committed_pages_are_current`: commit `80b4d9d` changed `docs/benchmark.md` and not the built page. Two cases of `eval/tests/test_eval_runner.py::test_a_real_runner_process_given_the_signal_kills_its_children`: the child needed `REDIS_URL` and `CELERY_BROKER_URL` from the repository's `.env`. All three fixed.
+- `REPOLACE_TEST_SHARD` added (`conftest.py`): the pipeline suite took 9 min 5 s as one process beside the other suites.
+- AWS: the CLI profile `repolace` does not exist on this machine yet, so the account is not verified and nothing has run there.

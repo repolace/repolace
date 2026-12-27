@@ -157,6 +157,35 @@ def _docker_unavailable() -> str | None:
     return None
 
 
+# --- sharding ----------------------------------------------------------------
+
+SHARD_ENV_VAR = "REPOLACE_TEST_SHARD"
+
+
+def parse_shard(raw: str) -> tuple[int, int]:
+    """`<index>/<count>`, index from 0. Anything else is an error, never "run everything" or "run nothing"."""
+    match = re.fullmatch(r"(\d{1,3})/(\d{1,3})", raw)
+    if match is None or not int(match[1]) < int(match[2]):
+        raise pytest.UsageError(f"{SHARD_ENV_VAR}={raw!r}: expected <index>/<count> with index below count, e.g. 0/4")
+    return int(match[1]), int(match[2])
+
+
+@pytest.hookimpl(trylast=True)
+def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
+    """Keep one shard of the selected tests, so a long suite can run as parallel processes.
+
+    By test and not by file, because one file is half of the pipeline suite. `trylast`, so `-m` and
+    `-k` have already chosen and the shards of one selection are even. Each shard needs its own
+    REPOLACE_TEST_DB_SUFFIX: `db_session` truncates every table.
+    """
+    raw = os.environ.get(SHARD_ENV_VAR)
+    if raw is None:
+        return
+    index, count = parse_shard(raw)
+    config.hook.pytest_deselected(items=[item for n, item in enumerate(items) if n % count != index])
+    items[:] = items[index::count]
+
+
 def pytest_runtest_setup(item: pytest.Item) -> None:
     """Skip a `docker`-marked test when no daemon answers.
 

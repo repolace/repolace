@@ -1,0 +1,116 @@
+# Every package's tests, on every pull request and every push to main. No AWS access, no secret, no paid call:
+# the settings below are dummies that only have to parse.
+#
+# The long suites run as shards (REPOLACE_TEST_SHARD, conftest.py). Each job has a Postgres of its own, because
+# `db_session` truncates every table before every test.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  DATABASE_URL: postgresql+asyncpg://repolace:repolace@localhost:5432/repolace
+  REDIS_URL: redis://localhost:6379/0
+  CELERY_BROKER_URL: amqp://guest:guest@localhost:5672//
+  GITHUB_APP_ID: "1"
+  GITHUB_APP_SLUG: ci-dummy
+  GITHUB_APP_PRIVATE_KEY_BASE64: Y2ktZHVtbXk=
+  GITHUB_APP_WEBHOOK_SECRET: ci-dummy-webhook-secret
+  # A missing service or package is a failure here, never a skip.
+  REPOLACE_TEST_DB_REQUIRED: "1"
+  REPOLACE_TEST_EVAL_REQUIRED: "1"
+
+jobs:
+  static:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres: &postgres
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: repolace
+          POSTGRES_PASSWORD: repolace
+          POSTGRES_DB: repolace
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U repolace" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+      - run: uv sync --frozen --package repolace-api --group dev
+      - run: uv run --no-sync ruff check .
+      # pytest imports test modules by basename (there are no __init__.py files), so two files with one name
+      # collide only in a whole-suite run. Tracked files only.
+      - name: Test and support file names are unique
+        run: |
+          duplicates="$(git ls-files '*test_*.py' '*_support.py' | xargs -n1 basename | sort | uniq -d)"
+          [ -z "${duplicates}" ] || { echo "duplicate names: ${duplicates}"; exit 1; }
+      - name: The models and the migrations agree
+        working-directory: api
+        run: uv run --no-sync alembic upgrade head && uv run --no-sync alembic check
+
+  test:
+    name: test (${{ matrix.name }} ${{ matrix.shard }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: pipeline, paths: pipeline/tests, shard: 0/4 }
+          - { name: pipeline, paths: pipeline/tests, shard: 1/4 }
+          - { name: pipeline, paths: pipeline/tests, shard: 2/4 }
+          - { name: pipeline, paths: pipeline/tests, shard: 3/4 }
+          - { name: api, paths: api/tests, shard: 0/2 }
+          - { name: api, paths: api/tests, shard: 1/2 }
+          - { name: eval, paths: eval/tests, shard: 0/2 }
+          - { name: eval, paths: eval/tests, shard: 1/2 }
+          - { name: worker-rag, paths: worker/tests rag/tests, shard: 0/1 }
+          - { name: verify-shared, paths: verify/tests shared/tests, shard: 0/1 }
+          - { name: agents-gateway, paths: agents/tests gateway/tests, shard: 0/1 }
+    services:
+      postgres: *postgres
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+      - run: uv sync --frozen --all-packages --all-groups
+      - name: Test
+        env:
+          REPOLACE_TEST_SHARD: ${{ matrix.shard }}
+          COVERAGE_FILE: ${{ github.workspace }}/.coverage.${{ strategy.job-index }}
+        run: uv run --no-sync pytest ${{ matrix.paths }} -m "not docker" --cov --cov-report= --durations=5
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: coverage-${{ strategy.job-index }}
+          path: .coverage.*
+          include-hidden-files: true
+          retention-days: 3
+
+  # Reported, never a gate: a threshold rewards tests that execute lines over tests that check something.
+  coverage:
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: coverage-*
+          merge-multiple: true
+      - name: Combine and report
+        run: |
+          uv sync --frozen --only-group dev
+          uv run --no-sync coverage combine
+          uv run --no-sync coverage report --skip-covered --format=markdown >> "${GITHUB_STEP_SUMMARY}"

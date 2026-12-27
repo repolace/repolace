@@ -34,3 +34,4 @@ eval/cache/
 # Claude Code: commit the path-scoped rules, nothing else (settings.local.json, worktrees/).
 .claude/*
 !.claude/rules/
+.coverage*

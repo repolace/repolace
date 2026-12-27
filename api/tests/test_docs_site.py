@@ -143,11 +143,16 @@ def test_headline_numbers_match_the_analysis():
     known = {(h["passed"], h["planned"]) for h in results.values() if "planned" in h}
     rates = {h["rate"] for h in results.values()}
     assert (29, 54) in known and (35, 54) in known
+    # The other complete grids the page quotes (sweep-r2, sweep-m1): each has its own recorded counts.
+    for counts_file in (ROOT / "BENCHMARK" / "data").glob("*/counts.json"):
+        counts = json.loads(counts_file.read_text())
+        if counts["rows_in_db"] == counts["grid"]["planned"]:
+            known.add((counts["by_status_outcome"].get("completed/passed", 0), counts["grid"]["planned"]))
     for path in HTML_FILES:
         text = re.sub(r"<[^>]*>", "", path.read_text())
         for passed, planned in re.findall(r"\b(\d+)/(\d+)\b", text):
             if planned == "54":
-                assert (int(passed), 54) in known, f"{passed}/54 in {path.relative_to(DOCS_SITE)} is not in results.json"
+                assert (int(passed), 54) in known, f"{passed}/54 in {path.relative_to(DOCS_SITE)} is in no recorded result"
         for rate in re.findall(r"\b(\d{2}\.\d)%", text):
             if rate in {"53.7", "64.8", "29.0"}:
                 assert float(rate) in rates, f"{rate}% in {path.relative_to(DOCS_SITE)}"
