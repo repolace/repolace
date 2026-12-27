@@ -11,7 +11,7 @@ DATA_MOUNT="/var/lib/docker-volumes"
 # shellcheck source=/dev/null
 source "${APP_DIR}/host.env"   # DATA_VOLUME_ID, BOOTSTRAP_REPO, BOOTSTRAP_REF
 
-dnf install -y docker jq xfsprogs
+dnf install -y docker tar xfsprogs
 
 # The disk is an NVMe device whose by-id name carries the volume id without its dash. It can attach after boot.
 device="/dev/disk/by-id/nvme-Amazon_Elastic_Block_Store_${DATA_VOLUME_ID/-/}"
