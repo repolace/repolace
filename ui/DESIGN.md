@@ -229,9 +229,11 @@ One column, top to bottom:
 2. Status pill, outcome chip, "Pull request #N", and when they apply a `benchmark` tag and a "no heartbeat" flag.
 3. Four tiles: Time, Cost ("Cost so far" while live), Agent steps (model calls of the `agent` stage that did not error), Tests (passed / ran of the latest scored attempt).
 4. Two columns: left the Pipeline list (2.3) and the "Was failing, now passes" card; right the change (2.6). They stack on a narrow screen.
-5. Below: the error block (failed only), the Result panel (stop reason, outcome and score sentence, test-edit justification and sign-off, pull request or why there is none, conflict note; finished tasks only), the test-runs table, and a facts card (issue, target branch, started, cost against the cap, task id).
+5. Below: the error block (failed only), the Result panel (stop reason, outcome and score sentence, test-edit justification and sign-off, pull request or why there is none, conflict note; finished tasks only), the test-runs table, the Timeline (finished product tasks, when `TEMPO_URL` is set), and a facts card (issue, target branch, started, cost against the cap, task id).
 
 "Was failing, now passes" lists up to 10 test ids that failed or xfailed before the change and passed in the last scored attempt. It exists only for a finished task that is not a benchmark task, only in the HTML, and is hidden when empty.
+
+The Timeline is a table: one row per stage with a bar on the task's whole time scale, then one folded table per attempt with its model calls, tool calls and sandbox runs on that attempt's scale. One bar colour; a failed row is red and says "failed", and a tool that answered with an error is a warning, not a failure. On a phone the "Started after" column is hidden.
 
 ### 3.4 Running and queued
 

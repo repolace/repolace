@@ -12,6 +12,7 @@ from api_billing_support import seed_user, session_cookie, settings
 from api_support import FakeGithub, raw_issue, seed_repo, seed_task
 from repolace_api.config import get_billing_settings
 from repolace_api.deps import GITHUB_READS, TASK_STARTS, require_viewer
+from repolace_api.traces import TraceReader
 from repolace_shared.db.models import GithubInstallation, Task, TaskStatus, UserRepository
 from ui_support import SAME_ORIGIN, ui_app
 
@@ -106,6 +107,24 @@ class TestWhatASignedInUserSees:
                 if "cursor=x" in path:
                     continue  # a malformed cursor is its own error, not an access question
                 assert (await c.get(path)).status_code in (200, 286), path
+
+    async def test_a_timeline_is_fetched_only_for_someone_who_may_see_the_task(self, world, db_session, db_session_factory):
+        ids, user = world
+        trace = "00-" + "ab" * 16 + "-" + "cd" * 8 + "-01"
+        for name in ("task_a", "task_b"):
+            task = await db_session.get(Task, ids[name])
+            task.status, task.traceparent = TaskStatus.COMPLETED, trace
+        await db_session.commit()
+        asked = []
+        app = app_with_access(db_session_factory)
+        app.state.trace_reader = TraceReader(
+            "http://tempo.test", transport=httpx.MockTransport(lambda r: asked.append(r) or httpx.Response(404))
+        )
+        async with client(app, user) as c:
+            assert (await c.get(f"/ui/tasks/{ids['task_b']}/timeline")).status_code == 404
+            assert asked == []
+            assert (await c.get(f"/ui/tasks/{ids['task_a']}/timeline")).status_code == 200
+        assert len(asked) == 1
 
     async def test_the_shared_issue_cache_does_not_leak_across_installations(self, world, db_session, db_session_factory):
         ids, user = world

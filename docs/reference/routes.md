@@ -38,6 +38,7 @@ Method: a static `ast` scan of the route decorators, `add_api_route` and `mount`
 | GET | /ui/tasks/{task_id} | task_page | api/repolace_api/ui/router.py |
 | GET | /ui/tasks/{task_id}/live | task_live | api/repolace_api/ui/router.py |
 | GET | /ui/tasks/{task_id}/row | task_row | api/repolace_api/ui/router.py |
+| GET | /ui/tasks/{task_id}/timeline | task_timeline | api/repolace_api/ui/router.py |
 
 FastAPI also serves `/docs`, `/redoc` and `/openapi.json` on this app.
 

@@ -11,6 +11,7 @@ from sqlalchemy.orm import defer
 from repolace_api.deps import Viewer, get_db, require_viewer
 from repolace_api.redact import scrub_host_paths
 from repolace_api.schemas import StageOut, TaskDetail, TestRunSummary
+from repolace_api.traces import trace_id_of
 
 router = APIRouter(prefix="/tasks", tags=["tasks"])
 
@@ -152,8 +153,8 @@ async def load_task_detail(db: AsyncSession, task_id: UUID, viewer: Viewer) -> T
 
 # --------------------------------------------------------------------------- what only the HTML task page shows
 #
-# Both functions take the `TaskDetail` that `load_task_detail` returned, so a caller has already passed the
-# access check. Neither result is a field of `TaskDetail`: the JSON API does not carry them.
+# These functions take the `TaskDetail` that `load_task_detail` returned, so a caller has already passed the
+# access check. No result is a field of `TaskDetail`: the JSON API does not carry them.
 
 #: How many test names the task page lists.
 NOW_PASSING_LIMIT = 10
@@ -184,6 +185,17 @@ async def load_agent_calls(db: AsyncSession, detail: TaskDetail) -> AgentCalls:
         )
     ).all()
     return AgentCalls(steps=sum(n for _, n in rows), models=tuple(model for model, _ in rows))
+
+
+async def load_trace_id(db: AsyncSession, detail: TaskDetail) -> str | None:
+    """The trace of a finished product task, or None. Same condition in the query as `load_now_passing`."""
+    return trace_id_of(
+        await db.scalar(
+            select(Task.traceparent).where(
+                Task.id == detail.id, Task.eval_run_id.is_(None), Task.status.not_in(_LIVE)
+            )
+        )
+    )
 
 
 async def load_now_passing(db: AsyncSession, detail: TaskDetail) -> NowPassing:

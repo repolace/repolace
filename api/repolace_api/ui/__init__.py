@@ -15,6 +15,7 @@ from starlette.responses import PlainTextResponse, RedirectResponse
 from starlette.staticfiles import StaticFiles
 
 from repolace_api.config import UiSettings
+from repolace_api.traces import TraceReader
 from repolace_api.ui.router import env, error_page, redirect_root, router
 from repolace_api.ui.security import SECURITY_HEADERS, UiSecurityMiddleware, is_ui_path, parse_allowed_hosts
 
@@ -64,6 +65,7 @@ def mount_ui(app: FastAPI, allowed_hosts: str | list[str] | None = None) -> None
     env.globals["site_url"] = settings.ui_site_url
     hosts = parse_allowed_hosts(allowed_hosts if allowed_hosts is not None else settings.ui_allowed_hosts)
     app.state.ui_allowed_hosts = hosts
+    app.state.trace_reader = TraceReader(settings.tempo_url, settings.tempo_token.strip()) if settings.tempo_url else None
     app.include_router(router)
     app.mount("/ui/static", UiStaticFiles(directory=STATIC_DIR), name="ui-static")
     app.add_middleware(UiSecurityMiddleware, hosts=hosts)
