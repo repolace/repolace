@@ -353,9 +353,11 @@ async def _heartbeat(session_factory, task_id: uuid.UUID, interval: float) -> No
         await asyncio.sleep(interval)
         try:
             async with session_factory() as session:
-                await session.execute(update(Task)
+                await session.execute(
+                    update(Task)
                     .where(Task.id == task_id, Task.status == TaskStatus.RUNNING)
-                    .values(heartbeat_at=func.now()))
+                    .values(heartbeat_at=func.now())
+                )
                 await session.commit()
         except Exception as exc:  # noqa: BLE001 -- a missed beat must not fail the task
             log.error("pipeline.heartbeat.failed", error=str(exc)[:300])
@@ -374,9 +376,7 @@ async def _stop_heartbeat(heartbeat: asyncio.Task) -> None:
         log.error("pipeline.heartbeat.crashed", error=_short(heartbeat.exception()))
 
 
-async def _claim(
-    state: AsyncSession, task_id: uuid.UUID, claimed_by: str | None = None
-) -> tuple[Task, RegisteredRepo]:
+async def _claim(state: AsyncSession, task_id: uuid.UUID, claimed_by: str | None = None) -> tuple[Task, RegisteredRepo]:
     """Move `queued` -> `running`, but only if it is still queued.
 
     Conditional rather than a read-then-write: it makes a second CLI run against
@@ -508,9 +508,7 @@ async def _preflight(github: GithubClient, repo: RegisteredRepo) -> None:
     """
     installation = await github.get_installation(repo.installation_id)
     missing = [
-        f"{name}:{want}"
-        for name, want in REQUIRED_PERMISSIONS.items()
-        if installation.permissions.get(name) != want
+        f"{name}:{want}" for name, want in REQUIRED_PERMISSIONS.items() if installation.permissions.get(name) != want
     ]
     if missing:
         raise StageFailed(
@@ -522,9 +520,7 @@ async def _preflight(github: GithubClient, repo: RegisteredRepo) -> None:
     log.info("pipeline.preflight.ok", installation_id=repo.installation_id)
 
 
-async def _index(
-    session_factory, repo: RegisteredRepo, repo_path, base_sha: str, strategy: str
-) -> int:
+async def _index(session_factory, repo: RegisteredRepo, repo_path, base_sha: str, strategy: str) -> int:
     """Index on a session of its own, and report how many chunks the repo *has*.
 
     `reindex_if_stale` commits and rolls back the session it is given, because
@@ -581,9 +577,7 @@ async def _stored_strategy(session_factory, repo_id: uuid.UUID) -> str:
     return stored or LEGACY_INDEX_STRATEGY
 
 
-async def _retrieve(
-    session_factory, repo_id: uuid.UUID, task: Task, strategy: str
-) -> tuple[RetrievedChunk, ...]:
+async def _retrieve(session_factory, repo_id: uuid.UUID, task: Task, strategy: str) -> tuple[RetrievedChunk, ...]:
     """Retrieval on a short-lived session of its own, projected to plain data inside it.
 
     Not the pipeline's `state` session: a read on it would leave a transaction open for the
@@ -847,9 +841,7 @@ async def _run_stages(
         )
 
         spec = mode.spec if mode is not None else resolve_spec(specs, repo.full_name)
-        verifier = Verifier(
-            backend, spec, task.id, overlay=instance.overlay_bytes() if instance is not None else None
-        )
+        verifier = Verifier(backend, spec, task.id, overlay=instance.overlay_bytes() if instance is not None else None)
 
         # Before the agent branch, and before any edit: this is what "the tests
         # pass" is measured against. Without it a repo with pre-existing
