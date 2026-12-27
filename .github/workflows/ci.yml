@@ -97,6 +97,33 @@ jobs:
           include-hidden-files: true
           retention-days: 3
 
+  # A task from the enqueue request to its pull request, through a real broker and worker processes.
+  e2e:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres: *postgres
+      rabbitmq:
+        image: rabbitmq:3-management
+        ports:
+          - 5672:5672
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q check_port_connectivity" --health-interval 5s --health-timeout 10s
+          --health-retries 20
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+    env:
+      REPOLACE_TEST_E2E_REQUIRED: "1"
+      REPOLACE_E2E_BROKER_URL: amqp://guest:guest@localhost:5672//
+      REPOLACE_E2E_REDIS_URL: redis://localhost:6379/0
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+      - run: uv sync --frozen --all-packages --all-groups
+      - run: uv run --no-sync pytest e2e/tests -m "not docker" --durations=5
+
   # Reported, never a gate: a threshold rewards tests that execute lines over tests that check something.
   coverage:
     needs: test

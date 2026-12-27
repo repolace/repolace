@@ -39,11 +39,13 @@ testpaths = [
     "eval/tests",
     "api/tests",
     "worker/tests",
+    "e2e/tests",
 ]
 addopts = "-q"
 markers = [
     "db: needs a live PostgreSQL; skipped unless one is reachable",
     "docker: needs a live Docker daemon; skipped unless one is reachable",
+    "e2e: needs a RabbitMQ and a Redis of its own (REPOLACE_E2E_BROKER_URL, REPOLACE_E2E_REDIS_URL); skipped without them",
 ]
 
 [tool.coverage.run]
