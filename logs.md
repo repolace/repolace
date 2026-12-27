@@ -102,3 +102,10 @@ Entry format: `## YYYY-MM-DD - short title`, then bullets. Mark anything not che
 - `RepolaceObsStack` created with the user's approval from commit `4948cf4` (PR #105), in 181 s. The first boot finished in 76 s with nothing to fix. `deploy-obs.sh` sent a trace and read it back, and requests without the right token were refused.
 - The app does not send anything to it yet: its two env secrets need the endpoint and tokens, and then an app deploy. No real task's trace has been seen.
 - A machine whose IPv6 is broken needs `--cli-connect-timeout 2` on Secrets Manager calls. The CLI tries every IPv6 address for 60 s each, and by then the request's signature has expired (`InvalidSignatureException`).
+
+## 2026-12-27 - The live app sends telemetry
+
+- The app's two env secrets were given the endpoint and tokens (by a script the user ran), and `deploy-app` for `4948cf4` was approved by the user and confirmed: migration 0022 applied, `/healthz` reports the sha and `app`, all containers healthy.
+- Checked on the observability host: log lines from `repolace-api` and `repolace-worker`, and the four queue gauges. The API reads the trace store with its token (200) and is refused without it (401).
+- An older deploy waiting for approval (`fe86d72`) held the queue, so newer runs never asked for one. It was cancelled. When several merges pile up, look for the oldest waiting run.
+- **Not seen yet:** a real task's trace or its Timeline, which need a paid task.
