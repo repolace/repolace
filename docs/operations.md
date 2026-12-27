@@ -10,7 +10,7 @@ Be clear about this before relying on any of it.
 - Every benchmark sweep used the `repolace-run-task` CLI path, not the worker. All but one passed `--no-pr`; the one that did not (`sweep-pr-1`) opened 11 pull requests for its 11 passes.
 - The [deployment checks](#deployment-checks) below were run once, on one machine, on 2026-11-14.
 - The public site runs on the AWS deployment (CDK stack, deploy script, workflow). A push to `main` was built, deployed and verified by commit sha on `/healthz`. A nightly backup was restored into a scratch database on 2026-11-14 and the instance was rebooted once the same day (both below). Not yet tested: a restore with rows in the table, a rollback under a real failure.
-- Observability is structured JSON logs with a task id on every line, plus one OpenTelemetry trace per task when `TELEMETRY_OTLP_ENDPOINT` is set (off by default). The same setting exports queue gauges and a reduced copy of each log line (no free text). Grafana runs locally from a compose profile ([below](#traces-metrics-and-logs)); it has only been fed synthetic tasks, and it is not deployed.
+- Observability is structured JSON logs with a task id on every line, plus one OpenTelemetry trace per task when `TELEMETRY_OTLP_ENDPOINT` is set (off by default). The same setting exports queue gauges and a reduced copy of each log line (no free text). Grafana runs locally from a compose profile ([below](#traces-metrics-and-logs)); on AWS it runs on a host of its own. No real task has been traced yet, only synthetic ones.
 
 ## Compose services
 
@@ -128,7 +128,7 @@ Alerts show in Grafana only. Nobody is notified until a contact point is added t
 
 Counts and costs are stored as deltas, so query them with `sum_over_time`, not `rate` or `increase`. A dashboard edited in Grafana is not saved to the repository: export its JSON over the file in `infra/observability/grafana/dashboards/`.
 
-On AWS the same files run on a host of their own, `RepolaceObsStack`, which only the app host can reach. It runs since 2026-12-27, and the app does not send to it yet: see [infra/aws/README.md](../infra/aws/README.md#the-observability-host).
+On AWS the same files run on a host of their own, `RepolaceObsStack`, which only the app host can reach. It has run since 2026-12-27 and the live app sends to it: see [infra/aws/README.md](../infra/aws/README.md#the-observability-host).
 
 ## Public site deployment
 
