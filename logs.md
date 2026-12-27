@@ -109,3 +109,7 @@ Entry format: `## YYYY-MM-DD - short title`, then bullets. Mark anything not che
 - Checked on the observability host: log lines from `repolace-api` and `repolace-worker`, and the four queue gauges. The API reads the trace store with its token (200) and is refused without it (401).
 - An older deploy waiting for approval (`fe86d72`) held the queue, so newer runs never asked for one. It was cancelled. When several merges pile up, look for the oldest waiting run.
 - **Not seen yet:** a real task's trace or its Timeline, which need a paid task.
+
+## 2026-12-27 - Overview dashboard
+
+- `repolace-overview.json`: when the worker last reported, the queue, tasks, spend, recent tasks and the latest log lines on one page. It is Grafana's home page. Looked at on a laptop with synthetic tasks.
