@@ -102,7 +102,8 @@ class TestAttributes:
         used = set()
         for path in SOURCES:
             text = path.read_text()
-            if "telemetry" not in text or path.name == "telemetry.py":
+            # `traces.py` only reads spans back; `test_ui_timeline_db.py` holds what it reads to the same list.
+            if "telemetry" not in text or path.name in ("telemetry.py", "traces.py"):
                 continue
             for node in ast.walk(ast.parse(text)):
                 if isinstance(node, ast.Dict):
