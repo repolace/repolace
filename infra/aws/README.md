@@ -246,9 +246,9 @@ The likely cause, not confirmed, is the local `config.yml` overriding the tunnel
 
 The prices in the plan were from memory and are to be checked.
 
-## The observability host (`RepolaceObsStack`)
+## The observability host
 
-**Written and tested on a laptop; not deployed.** One `t4g.medium` (Amazon Linux 2023, arm64) in the app host's subnet, running
+**`RepolaceObsStack`: written and tested on a laptop; not deployed.** One `t4g.medium` (Amazon Linux 2023, arm64) in the app host's subnet, running
 `infra/observability/` plus `compose.aws.yml`. It exists only when `obs_account` is given, so the other stacks' commands are unchanged.
 About $32 a month (prices looked up on 2026-12-27: instance $24.53, 50 GiB of gp3 $4.00, public IPv4 address $3.65).
 
