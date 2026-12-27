@@ -1,0 +1,19 @@
+# What the AWS host adds to compose.yml (infra/aws/deploy-obs.sh runs the two together). The collector and this
+# proxy listen on the host's address, where the security group admits the app host only. Tempo, Prometheus, Loki and
+# Grafana stay on localhost: reach Grafana with SSM port forwarding.
+services:
+  trace-proxy:
+    image: caddy:2.11.9-alpine
+    profiles: ["observability"]
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+    cap_add: ["NET_BIND_SERVICE"]  # the image's binary carries this file capability and does not start without it
+    logging:
+      options: {max-size: 10m, max-file: "3"}
+    environment:
+      TEMPO_READ_TOKEN: ${TEMPO_READ_TOKEN:?}
+    volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro"]
+    ports: ["${OTLP_BIND:?}:3201:3201"]
+    mem_limit: 64m
+    depends_on: [tempo]

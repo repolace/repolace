@@ -128,6 +128,8 @@ Alerts show in Grafana only. Nobody is notified until a contact point is added t
 
 Counts and costs are stored as deltas, so query them with `sum_over_time`, not `rate` or `increase`. A dashboard edited in Grafana is not saved to the repository: export its JSON over the file in `infra/observability/grafana/dashboards/`.
 
+On AWS the same files run on a host of their own, `RepolaceObsStack`, which only the app host can reach. It is written and not deployed: see [infra/aws/README.md](../infra/aws/README.md#the-observability-host-repolaceobsstack).
+
 ## Public site deployment
 
 The public site is a separate process (`repolace_api.site.main:app`, port 8100) that mounts none of the API routes. Its operator procedure is [infra/aws/README.md](../infra/aws/README.md). In outline:

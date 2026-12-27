@@ -37,6 +37,16 @@ Entry format: `## YYYY-MM-DD - decision`, then **Decided by**, **Why**, **Reopen
 
 ---
 
+## 2026-12-27 - The observability host's size and cost
+
+- **Decided by:** the user, asked about "about $32 a month for a `t4g.medium` observability server in the `repolace` account".
+- **What:** one `t4g.medium` with 50 GiB of encrypted disk. The deploy itself still needs its own approval.
+- **Why not `t4g.small`:** its 2 GiB is less than the 2.8 GiB the five services may use.
+- **Reopen if:** measured memory use on the host is far below the limits, or telemetry outgrows the disk.
+
+---
+
 ## Pending (proposed, not decided)
 
-- None.
+- A monthly AWS budget with an email alert. The account has none; it needs an amount and an address from the user.
+- Private bench repositories for the 18 new instances of benchmark set v2, which its gold validation needs.

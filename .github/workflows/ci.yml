@@ -60,6 +60,13 @@ jobs:
         working-directory: api
         run: uv run --no-sync alembic upgrade head && uv run --no-sync alembic check
 
+      # Synthesized templates and host scripts only: no AWS credentials, nothing deployed.
+      - name: The AWS stacks
+        working-directory: infra/aws
+        run: >-
+          uv run --no-project --with-requirements requirements.txt --with pytest --with pyyaml
+          python -m pytest --noconftest -c /dev/null --rootdir=. tests -q
+
   test:
     name: test (${{ matrix.name }} ${{ matrix.shard }})
     runs-on: ubuntu-24.04
