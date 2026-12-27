@@ -8,6 +8,13 @@ paths:
   - "worker/**"
 ---
 
+## Metrics and logs (decided)
+
+- **The app sends one kind of metric: the queue** (`tasks.queued`, `tasks.running`, `tasks.stale`, `tasks.oldest_queued_seconds`), measured from the rows every 60 s by the maintenance worker's `repolace.queue_stats`. Durations, failures, cost and tokens are derived from spans by the collector, so they cannot disagree with the traces. The gauges are sent once per measurement and never repeated on a timer, so a dead maintenance worker is a missing series, which can raise an alert, and not a stale number.
+- **A log line has two forms.** The printed one keeps everything, credentials redacted field by field. The exported one keeps numbers and identifiers, a list's length and an error's type; other text is `<withheld>` (`logging._exportable`). Product log lines name test ids and carry error messages on purpose, for someone on the host; Loki is a second place and does not need them. To see the text, use the task id on the host.
+- **Logs are exported from the process, never read from Docker's log files**, which also hold sandbox output and so hidden test names. Lines from the standard `logging` module (uvicorn, Celery) are printed only.
+- `trace_id` and `span_id` are on every line written inside a span.
+
 ## Tracing (decided)
 
 One task is one trace, from the enqueue request to the pull request. `shared/repolace_shared/telemetry.py` is the only module that imports OpenTelemetry outside tests; every call site uses its `span()`.
@@ -24,5 +31,6 @@ One task is one trace, from the enqueue request to the pull request. `shared/rep
 | `task.run` | `pipeline/repolace_pipeline/run.py::run_task`, after the claim |
 | `stage.<name>` | `run.py::_stage` |
 | `llm.call` | `gateway/repolace_gateway/client.py::LLMClient.complete`, retries and fallback inside it |
+| `llm.wait` | the pause before each retry; `llm.error_kind` is `quota` for a 429 |
 | `tool.call` | `agents/repolace_agents/tools/base.py::ToolBox.dispatch` |
 | `sandbox.run`, `sandbox.prepare` | `verify/verify/stage.py` |

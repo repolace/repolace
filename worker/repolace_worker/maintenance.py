@@ -1,8 +1,8 @@
-"""The two beat jobs: republish lost `queued` rows, fail abandoned `running` ones.
+"""The beat jobs: republish lost `queued` rows, fail abandoned `running` ones, measure the queue.
 
 They run on their own queue (`WorkerSettings.maintenance_queue`) in a worker of their own, so a
 prefork pool whose every child is busy on a long task cannot starve them. Each opens a short-lived
-engine in its own event loop; neither needs the pipeline.
+engine in its own event loop; none needs the pipeline.
 """
 
 import asyncio
@@ -14,6 +14,7 @@ from functools import partial
 from typing import Any, Protocol
 
 import structlog
+from repolace_shared import telemetry
 from repolace_shared.config import SharedSettings
 from repolace_shared.db.models import Task, TaskStatus
 from repolace_shared.db.session import create_engine, create_session_factory
@@ -22,10 +23,10 @@ from repolace_shared.tasks_recovery import (
     remove_task_containers,
     running_with_stale_heartbeat,
 )
-from sqlalchemy import func, select
+from sqlalchemy import case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from repolace_worker.celery_app import REAP_TASK_NAME, RUN_TASK_NAME, SWEEP_TASK_NAME, celery_app
+from repolace_worker.celery_app import QUEUE_STATS_TASK_NAME, REAP_TASK_NAME, RUN_TASK_NAME, SWEEP_TASK_NAME, celery_app
 from repolace_worker.config import get_worker_settings
 
 log = structlog.get_logger()
@@ -169,6 +170,33 @@ async def reap_abandoned(
     return reaped
 
 
+async def queue_stats(factory: SessionFactory, stale_after: timedelta) -> dict[str, float]:
+    """The product queue, from the rows and not the broker: a lost message is a queued row all the same.
+
+    Benchmark rows are left out, as everywhere in this module: a sweep queues dozens for hours by design.
+    """
+    queued, running = Task.status == TaskStatus.QUEUED, Task.status == TaskStatus.RUNNING
+    stale = running & (func.coalesce(Task.heartbeat_at, Task.started_at, Task.created_at) < func.now() - stale_after)
+    async with factory() as session:
+        row = (
+            await session.execute(
+                select(
+                    func.count().filter(queued),
+                    func.count().filter(running),
+                    func.count().filter(stale),
+                    func.extract("epoch", func.now() - func.min(case((queued, Task.created_at)))),
+                ).where(Task.status.in_((TaskStatus.QUEUED, TaskStatus.RUNNING)), Task.eval_run_id.is_(None))
+            )
+        ).one()
+    return {
+        "tasks.queued": float(row[0]),
+        "tasks.running": float(row[1]),
+        "tasks.stale": float(row[2]),
+        # 0 for an empty queue, not absent: absent means this job is not running.
+        "tasks.oldest_queued_seconds": float(row[3] or 0),
+    }
+
+
 async def _with_factory(job: Callable[[SessionFactory], Any]) -> Any:
     engine = create_engine(SharedSettings().database_url)
     try:
@@ -209,3 +237,11 @@ def reap_abandoned_job() -> int:
     stale = timedelta(seconds=settings.reaper_stale_seconds)
     factor = settings.reaper_long_stale_factor
     return len(asyncio.run(_with_factory(lambda factory: reap_abandoned(factory, stale, long_stale_factor=factor))))
+
+
+@celery_app.task(name=QUEUE_STATS_TASK_NAME)
+def queue_stats_job() -> None:
+    if not telemetry.gauges_enabled():
+        return
+    stale = timedelta(seconds=get_worker_settings().reaper_stale_seconds)
+    telemetry.record_gauges(asyncio.run(_with_factory(lambda factory: queue_stats(factory, stale))))

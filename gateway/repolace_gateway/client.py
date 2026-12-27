@@ -557,7 +557,9 @@ class LLMClient:
                     error=self._redactor.text(f"{type(exc).__name__}: {exc}")[:_MAX_ERROR_CHARS],
                 )
                 retries += 1
-                await self._sleep(delay)
+                # Its own span, so time lost to a rate limit shows as that and not as a slow model.
+                with telemetry.span("llm.wait", {"llm.model": model.litellm_model, "llm.error_kind": failure_kind(exc)}):
+                    await self._sleep(delay)
         raise AssertionError("unreachable: the loop returns or raises")  # pragma: no cover
 
     def _build_request(

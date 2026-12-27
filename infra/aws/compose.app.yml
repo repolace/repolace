@@ -177,6 +177,9 @@ services:
       <<: *stack-urls
       DOCKER_HOST: unix:///run/repolace/docker.sock
       WORKER_ROLE: maintenance
+      # This service has no env file, so telemetry (off when empty) comes from compose's own variables.
+      TELEMETRY_OTLP_ENDPOINT: ${TELEMETRY_OTLP_ENDPOINT:-}
+      TELEMETRY_OTLP_TOKEN: ${TELEMETRY_OTLP_TOKEN:-}
     volumes:
       - ${DOCKER_SOCKET:?}:/run/repolace/docker.sock
     healthcheck:

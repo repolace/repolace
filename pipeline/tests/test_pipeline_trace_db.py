@@ -4,8 +4,10 @@
 """
 
 import dataclasses
+import json
 
 import pytest
+import structlog
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
@@ -14,6 +16,7 @@ from pipeline_llm_support import GREEN_AFTER, RED_BASELINE, ScriptedProvider, ca
 from pipeline_support import reload, seed_task
 from repolace_shared import telemetry
 from repolace_shared.db.models import TaskStatus
+from repolace_shared.logging import configure_logging
 from verify.testing import FakeBackend
 
 pytestmark = [pytest.mark.anyio, pytest.mark.db, pytest.mark.usefixtures("embedder")]
@@ -96,9 +99,8 @@ async def test_with_tracing_off_the_row_stays_null(db_session, db_session_factor
     assert row.status is TaskStatus.PR_OPENED and row.traceparent is None
 
 
-async def test_no_text_from_the_issue_the_model_or_the_tests_is_in_any_span(
-    db_session, db_session_factory, origin_url, exporter
-):
+async def run_with_sentinels(db_session, factory, origin_url):
+    """A task that opens its PR, with the sentinel in the issue, the model's replies, a test id and the output."""
     task = await seed_task(db_session, issue_title=f"{SENTINEL} title", issue_body=f"{SENTINEL} body")
     script = [
         reply(call(SENTINEL, path=SENTINEL), content=SENTINEL),  # a tool that does not exist
@@ -106,16 +108,45 @@ async def test_no_text_from_the_issue_the_model_or_the_tests_is_in_any_span(
         *happy_script()[:-1],
         reply(call("submit", summary=f"{SENTINEL} summary")),
     ]
-    marked = dataclasses.replace(RED_BASELINE, stdout_tail=SENTINEL, failed=(*RED_BASELINE.failed, f"tests/test_x.py::{SENTINEL}"))
+    # Red before and after, so it is neither fixed nor silenced and the run ends normally.
+    baseline, after = (
+        dataclasses.replace(r, stdout_tail=SENTINEL, failed=(*r.failed, f"tests/test_x.py::{SENTINEL}"))
+        for r in (RED_BASELINE, GREEN_AFTER)
+    )
     provider = ScriptedProvider(script)
-    backend = FakeBackend(results=[marked, GREEN_AFTER, GREEN_AFTER])
-
-    await run_real(db_session_factory, origin_url, task, provider, backend)
-
+    result, _ = await run_real(factory, origin_url, task, provider, FakeBackend(results=[baseline, after, after]))
+    assert result.status is TaskStatus.PR_OPENED and provider.unused == 0, "the whole pipeline ran"
     assert SENTINEL in provider.request_text(0), "the control: the text did reach the model"
+    return task
+
+
+async def test_no_text_from_the_issue_the_model_or_the_tests_is_in_any_span(
+    db_session, db_session_factory, origin_url, exporter
+):
+    await run_with_sentinels(db_session, db_session_factory, origin_url)
+
     spans = exporter.get_finished_spans()
     assert "unknown" in {s.attributes.get("tool.name") for s in spans}
     assert SENTINEL not in "".join(s.to_json() for s in spans)
+
+
+async def test_no_text_from_the_issue_the_model_or_the_tests_is_in_an_exported_log_line(
+    db_session, db_session_factory, origin_url, monkeypatch
+):
+    lines = []
+    monkeypatch.setattr(telemetry, "export_log", lambda level, line: lines.append(line))
+    before = structlog.get_config()
+    configure_logging("test")
+    try:
+        task = await run_with_sentinels(db_session, db_session_factory, origin_url)
+    finally:
+        structlog.configure(**before)
+        structlog.contextvars.clear_contextvars()
+
+    events = [json.loads(line) for line in lines]
+    assert {"pipeline.task.claimed", "pipeline.score", "gateway.call"} <= {e["event"] for e in events}
+    assert all(e["task_id"] == str(task.id) for e in events if e["event"].startswith("pipeline."))
+    assert SENTINEL not in "".join(lines)
 
 
 async def test_a_failed_stage_and_its_task_read_as_failed(db_session, db_session_factory, exporter, tmp_path):

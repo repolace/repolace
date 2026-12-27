@@ -5,6 +5,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 from pipeline_support import seed_task
+from repolace_shared import telemetry
 from repolace_shared.db.models import Task, TaskStatus
 from repolace_worker import maintenance
 from sqlalchemy import func, select, update
@@ -229,3 +230,30 @@ class TestReaper:
         await backdate(db_session, beating, started_at=OLD, heartbeat_at=datetime.now(UTC))
 
         assert await maintenance.reap_abandoned(db_session_factory, THREE_MIN, lambda _: None) == []
+
+
+class TestQueueStats:
+    async def test_an_empty_queue_is_zeros_and_not_missing(self, db_session, db_session_factory):
+        assert await maintenance.queue_stats(db_session_factory, FIVE_MIN) == {
+            "tasks.queued": 0, "tasks.running": 0, "tasks.stale": 0, "tasks.oldest_queued_seconds": 0,
+        }
+
+    async def test_it_counts_product_rows_and_the_age_of_the_oldest_queued_one(self, db_session, db_session_factory):
+        old = await add_task(db_session)
+        await add_task(db_session)
+        beating = await add_task(db_session, status=TaskStatus.RUNNING)
+        dead = await add_task(db_session, status=TaskStatus.RUNNING)
+        done = await add_task(db_session, status=TaskStatus.COMPLETED)
+        bench = await add_task(db_session, eval_run_id="r1", instance_id="i1", run_index=0)
+        await backdate(db_session, old, created_at=func.now() - timedelta(minutes=10))
+        # Older than the oldest queued row, and none of them is a queued product row.
+        for task in (done, bench, beating):
+            await backdate(db_session, task, created_at=OLD)
+        await backdate(db_session, beating, heartbeat_at=func.now())
+        await backdate(db_session, dead, heartbeat_at=OLD)
+
+        stats = await maintenance.queue_stats(db_session_factory, FIVE_MIN)
+
+        assert (stats["tasks.queued"], stats["tasks.running"], stats["tasks.stale"]) == (2, 2, 1)
+        assert 600 <= stats["tasks.oldest_queued_seconds"] < 700
+        assert stats.keys() == telemetry.GAUGES

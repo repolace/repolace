@@ -34,6 +34,9 @@ from gateway_support import (
     stored_json,
 )
 from litellm import exceptions as lx
+from opentelemetry.sdk.trace import TracerProvider
+from opentelemetry.sdk.trace.export import SimpleSpanProcessor
+from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 from repolace_gateway.budget import BudgetExceeded, BudgetLimit, TaskBudget, task_scope
 from repolace_gateway.client import TokenUsage
 from repolace_gateway.config import parse_config
@@ -43,6 +46,7 @@ from repolace_gateway.errors import (
     MissingProviderKey,
     NoTaskScope,
 )
+from repolace_shared import telemetry
 
 
 def rate_limited():
@@ -420,6 +424,22 @@ class TestRetries:
         assert h.sleeps == [1.0, 2.0]
         assert response.retries == 2
         assert h.recorder.records[0].request["gateway"]["retries"] == 2
+
+    async def test_each_wait_is_a_span_that_says_whether_it_was_a_rate_limit(self):
+        exporter, provider = InMemorySpanExporter(), TracerProvider(shutdown_on_exit=False)
+        provider.add_span_processor(SimpleSpanProcessor(exporter))
+        telemetry.install_provider(provider)
+        try:
+            h = make_harness(rate_limited(), overloaded(), make_response())
+            with task_scope(TASK_ID, TaskBudget()):
+                await h.client.complete("agent", MESSAGES)
+        finally:
+            telemetry.install_provider(None)
+
+        *waits, call = exporter.get_finished_spans()
+        assert [(s.name, s.attributes["llm.error_kind"]) for s in waits] == [("llm.wait", "quota"), ("llm.wait", "other")]
+        assert call.name == "llm.call" and call.attributes["llm.retries"] == 2
+        assert all(s.parent.span_id == call.context.span_id for s in waits)
 
     async def test_backoff_is_capped(self):
         raw = raw_config()
