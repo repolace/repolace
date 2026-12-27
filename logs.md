@@ -75,3 +75,9 @@ Entry format: `## YYYY-MM-DD - short title`, then bullets. Mark anything not che
 - Branch `phase-3/task-timeline`: a finished product task's page shows its stages, attempts, model calls, tools and sandbox runs with durations and costs, read from Tempo by the API (`TEMPO_URL`, off by default).
 - Looked at in headless Chromium at desktop and phone width and in dark mode, with a synthetic trace sent through the local collector into Tempo. With Tempo stopped the page still loaded and the section said it could not be loaded; it recovered when Tempo came back.
 - Not shown: the timeline of a real task, or a click through the folded groups in a real browser.
+
+## 2026-12-27 - Benchmark set v2: parameters fixed before selecting
+
+- `repolace-eval select --instances-dir eval/instances-v2 --seed 0 --count 45 --max-per-repo 15`, the same dataset, filters and seed as v1 (which used count 25 and 6 per repository). Only the two caps change. Fixed here before the command was run; no agent has seen any new instance.
+- v2 is its own set. The v1 headline (18 instances) does not change, and no figure may mix the two.
+- No sweep is planned on it: gold validation makes no model call, and an agent run needs the user's approval.
