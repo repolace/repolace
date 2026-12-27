@@ -18,7 +18,7 @@ paths:
 - **`shared/tests/test_observability_config.py` holds the panels and alerts to the code**: every attribute the collector reads is in `telemetry.ATTRIBUTES`, and every metric and label a panel names exists. Rename a span attribute and it fails there, not as an empty panel.
 - **A silent maintenance worker is an alert**, because the queue gauges are sent only when measured.
 
-- **On AWS it has its own VM in the app host's VPC** (`infra/aws/stacks/obs_stack.py`, written, not deployed). Two ports, open to the app host's security group only, each with its own token: Tempo has no login, so `Caddyfile` passes one request shape, a GET of one trace id. Grafana is reached by SSM port forwarding, never a hostname. `deploy-obs.sh` ends by sending a trace, reading it back and checking that wrong tokens are refused.
+- **On AWS it has its own VM in the app host's VPC** (`infra/aws/stacks/obs_stack.py`, running since 2026-12-27). Two ports, open to the app host's security group only, each with its own token: Tempo has no login, so `Caddyfile` passes one request shape, a GET of one trace id. Grafana is reached by SSM port forwarding, never a hostname. `deploy-obs.sh` ends by sending a trace, reading it back and checking that wrong tokens are refused.
 
 ## Metrics and logs (decided)
 

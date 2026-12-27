@@ -248,7 +248,7 @@ The prices in the plan were from memory and are to be checked.
 
 ## The observability host
 
-**`RepolaceObsStack`: written and tested on a laptop; not deployed.** One `t4g.medium` (Amazon Linux 2023, arm64) in the app host's subnet, running
+**`RepolaceObsStack`: running since 2026-12-27.** The app does not send to it until its secrets name it (step 4 below). One `t4g.medium` (Amazon Linux 2023, arm64) in the app host's subnet, running
 `infra/observability/` plus `compose.aws.yml`. It exists only when `obs_account` is given, so the other stacks' commands are unchanged.
 About $32 a month (prices looked up on 2026-12-27: instance $24.53, 50 GiB of gp3 $4.00, public IPv4 address $3.65).
 
@@ -263,7 +263,7 @@ the VPC. The disk holds 14 days of telemetry, has no snapshots and is deleted wi
 
 **First deploy**, every AWS command with `--profile repolace`:
 
-1. Create the secret `repolace-obs-env` in the console, as plain text (not JSON), three different values of at least 32 letters and digits:
+1. Create the secret `repolace-obs-env`, as plain text (not JSON), three different values of at least 32 letters and digits:
    `TELEMETRY_OTLP_TOKEN=...`, `TEMPO_READ_TOKEN=...`, `GRAFANA_ADMIN_PASSWORD=...`.
 2. Deploy the stack. `obs_bootstrap_ref` is a commit on GitHub, because root runs what is fetched at it.
 
