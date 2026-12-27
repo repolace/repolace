@@ -1,0 +1,164 @@
+# Shown in Grafana. Nobody is notified until a contact point is added there.
+apiVersion: 1
+groups:
+- orgId: 1
+  name: repolace
+  folder: repolace
+  interval: 1m
+  rules:
+  - uid: repolace-stale
+    title: A worker died mid-task
+    condition: B
+    for: 3m
+    noDataState: OK
+    execErrState: Error
+    annotations:
+      summary: A running task's worker has stopped reporting, and the reaper has not settled it.
+    labels:
+      service: repolace
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        refId: A
+        expr: max(tasks_stale)
+        instant: true
+    - refId: B
+      datasourceUid: __expr__
+      model:
+        refId: B
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0
+  - uid: repolace-queue-age
+    title: Tasks are waiting too long
+    condition: B
+    for: 5m
+    noDataState: OK
+    execErrState: Error
+    annotations:
+      summary: A task has been queued for more than 15 minutes.
+    labels:
+      service: repolace
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        refId: A
+        expr: max(tasks_oldest_queued_seconds)
+        instant: true
+    - refId: B
+      datasourceUid: __expr__
+      model:
+        refId: B
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 900
+  - uid: repolace-failures
+    title: Tasks are failing
+    condition: B
+    for: 0s
+    noDataState: OK
+    execErrState: Error
+    annotations:
+      summary: At least two tasks, and half of all tasks, failed inside repolace in the last 6 hours.
+    labels:
+      service: repolace
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        refId: A
+        expr: sum (sum_over_time(traces_span_metrics_calls_total{span_name="task.run", task_status="failed"}[6h])) and (sum (sum_over_time(traces_span_metrics_calls_total{span_name="task.run",
+          task_status="failed"}[6h])) / sum (sum_over_time(traces_span_metrics_calls_total{span_name="task.run"}[6h])) >= 0.5)
+        instant: true
+    - refId: B
+      datasourceUid: __expr__
+      model:
+        refId: B
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 1
+  - uid: repolace-spend
+    title: Model spend is near the daily cap
+    condition: B
+    for: 0s
+    noDataState: OK
+    execErrState: Error
+    annotations:
+      summary: More than $8 spent on model calls in 24 hours. DAILY_SPEND_CAP_USD defaults to $10.
+    labels:
+      service: repolace
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        refId: A
+        expr: sum (sum_over_time(llm_cost_total{}[24h]))
+        instant: true
+    - refId: B
+      datasourceUid: __expr__
+      model:
+        refId: B
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 8
+  - uid: repolace-no-data
+    title: The maintenance worker is not reporting
+    condition: B
+    for: 10m
+    noDataState: Alerting
+    execErrState: Error
+    annotations:
+      summary: 'No queue measurement for 10 minutes: lost and abandoned tasks are not being recovered.'
+    labels:
+      service: repolace
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        refId: A
+        expr: count(tasks_queued)
+        instant: true
+    - refId: B
+      datasourceUid: __expr__
+      model:
+        refId: B
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: lt
+            params:
+            - 1

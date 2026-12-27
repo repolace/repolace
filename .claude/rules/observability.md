@@ -6,7 +6,17 @@ paths:
   - "gateway/**"
   - "verify/**"
   - "worker/**"
+  - "infra/observability/**"
 ---
+
+## The Grafana stack (decided)
+
+`infra/observability/` is one set of files for the laptop and the server. The collector takes OTLP with a bearer token and is the only way in.
+
+- **Span metrics are stored as deltas** (Prometheus's experimental `otlp-native-delta-ingestion`), read with `sum_over_time`. Measured with running totals first: `increase()` missed the first value of every series, so a handful of tasks showed as 0 tasks and no spend, and every collector restart would repeat it. With deltas, seven synthetic tasks sent across a restart added up exactly. Recheck this on a Prometheus upgrade.
+- **`task.id` is never a metric label**, only a span attribute; a test holds it.
+- **`shared/tests/test_observability_config.py` holds the panels and alerts to the code**: every attribute the collector reads is in `telemetry.ATTRIBUTES`, and every metric and label a panel names exists. Rename a span attribute and it fails there, not as an empty panel.
+- **A silent maintenance worker is an alert**, because the queue gauges are sent only when measured.
 
 ## Metrics and logs (decided)
 

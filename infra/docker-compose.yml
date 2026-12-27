@@ -1,5 +1,9 @@
 name: repolace
 
+# Grafana and its stores. Starts only with `--profile observability`.
+include:
+  - observability/compose.yml
+
 # Shared by the two worker services. They are one image started two ways (see `worker` and
 # `worker-maintenance`), so a change to what a worker needs is made once, here.
 x-worker-common: &worker-common

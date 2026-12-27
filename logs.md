@@ -50,3 +50,11 @@ Entry format: `## YYYY-MM-DD - short title`, then bullets. Mark anything not che
 - Branch `phase-3/metrics-logs`: queue gauges from the maintenance worker, a trace id on every log line, log export, and a span for each retry wait.
 - Found by the sentinel test: product tasks' `pipeline.score` line names test ids, and log lines carry error text. The printed lines are unchanged; the exported copy carries neither.
 - Corrected: the first version of the span leak test (PR #99) ended in `llm_error` before the PR stage, because its scripted run retried, so it did not cover the last stages. It now asserts that the task opens its PR; no leak was found.
+
+## 2026-12-27 - PR #100 merged; local Grafana stack
+
+- PR #100 (metrics and logs) merged after 13 of 13 checks passed.
+- Branch `phase-3/grafana-stack`: `infra/observability/` (collector, Tempo, Prometheus, Loki, Grafana), three dashboards, five alerts, the compose profile `observability`.
+- Run on the rootless daemon with synthetic tasks sent through `repolace_shared.telemetry`: all three signals arrive, a request without the token gets 401, every dashboard was rendered in headless Chromium and looked at, and one trace opened with its 17 spans.
+- Found: with running totals, `increase()` showed 0 tasks and no spend for the first tasks. Switched to delta storage; seven tasks sent across a collector restart then summed exactly ($0.28, 28 calls, 1 failed).
+- Not shown: a real task in it, following a trace to its logs by clicking, or the AWS copy.

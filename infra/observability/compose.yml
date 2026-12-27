@@ -1,0 +1,85 @@
+# Traces, metrics and logs: OpenTelemetry Collector -> Tempo, Prometheus, Loki -> Grafana.
+#
+#   docker compose --profile observability up -d          (from infra/, with the rest of the stack)
+#   docker compose -f observability/compose.yml --profile observability up -d     (on its own)
+#
+# Then set TELEMETRY_OTLP_ENDPOINT=http://otel-collector:4318 and TELEMETRY_OTLP_TOKEN=local for the api and
+# workers (http://localhost:4318 for a process on the host), and open http://localhost:3000.
+#
+# Only the collector and Grafana are meant to be reached by others. Tempo, Prometheus and Loki have no login,
+# so their ports are on localhost here and must stay unreachable anywhere else.
+
+x-service: &service
+  profiles: ["observability"]
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: ["ALL"]
+  logging:
+    options: {max-size: 10m, max-file: "3"}
+
+services:
+  otel-collector:
+    <<: *service
+    image: otel/opentelemetry-collector-contrib:0.167.0
+    command: ["--config=/etc/otelcol/config.yaml"]
+    environment:
+      # What a sender must present. `local` is for a laptop, where the port is on localhost only.
+      TELEMETRY_OTLP_TOKEN: ${TELEMETRY_OTLP_TOKEN:-local}
+    volumes: ["./collector.yaml:/etc/otelcol/config.yaml:ro"]
+    ports: ["127.0.0.1:4318:4318"]
+    mem_limit: 256m
+    depends_on: [tempo, prometheus, loki]
+
+  tempo:
+    <<: *service
+    image: grafana/tempo:3.1.2
+    command: ["-config.file=/etc/tempo.yaml"]
+    volumes: ["./tempo.yaml:/etc/tempo.yaml:ro", "tempo_data:/var/tempo"]
+    ports: ["127.0.0.1:3200:3200"]
+    mem_limit: 768m
+
+  prometheus:
+    <<: *service
+    image: prom/prometheus:v3.17.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=14d
+      - --web.enable-otlp-receiver
+      # The collector sends deltas (collector.yaml says why). Experimental in Prometheus: recheck on an upgrade.
+      - --enable-feature=otlp-native-delta-ingestion
+    volumes: ["./prometheus.yml:/etc/prometheus/prometheus.yml:ro", "prometheus_data:/prometheus"]
+    ports: ["127.0.0.1:9090:9090"]
+    mem_limit: 512m
+
+  loki:
+    <<: *service
+    image: grafana/loki:3.7.11
+    command: ["-config.file=/etc/loki/config.yaml"]
+    volumes: ["./loki.yaml:/etc/loki/config.yaml:ro", "loki_data:/loki"]
+    ports: ["127.0.0.1:3100:3100"]
+    mem_limit: 512m
+
+  grafana:
+    <<: *service
+    image: grafana/grafana:13.4.1
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+    volumes:
+      - ./grafana/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./grafana/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ./grafana/alerting:/etc/grafana/provisioning/alerting:ro
+      - grafana_data:/var/lib/grafana
+    ports: ["127.0.0.1:3000:3000"]
+    mem_limit: 768m
+    depends_on: [tempo, prometheus, loki]
+
+volumes:
+  tempo_data:
+  prometheus_data:
+  loki_data:
+  grafana_data:
