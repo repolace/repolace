@@ -11,7 +11,7 @@ Agents that patch issues are common. What this project is for is the part most o
 | Area | State |
 |---|---|
 | Task pipeline (clone, index, retrieve, baseline, agent, score, gate, push, PR) | Built. Runs from a Celery worker or from the `repolace-run-task` CLI |
-| Agent (LangGraph, nine tools, feedback filter, conflict resolver) | Built and benchmarked. The role-split variant (planner, editor, reviewer) is unmerged and showed no benefit in its partial runs |
+| Agent (LangGraph, nine tools, feedback filter, conflict resolver) | Built and benchmarked. The role-split variant (planner, editor, reviewer) is unmerged: two complete 54-row runs (30/54 and, with mixed models, 23/54) showed no detectable difference from the single agent |
 | Benchmark harness (`repolace-eval`) | Built and used for one headline sweep and a retrieval grid |
 | Verify sandbox (rootless Docker) | Built. The 32 Docker containment tests have passed on a rootless daemon |
 | Celery worker | Ran five tasks end to end, each opening a pull request: three on a private smoke-test repository and two on the public demo repository. The deployment checklist in [operations](docs/operations.md#deployment-checks) was run once, on one machine |

@@ -1,0 +1,30 @@
+# logs.md
+
+What happened, in order, newest entry last. Facts only: what was run, found or changed, with the file or command that proves it. No reasoning and no choices here; those go in `decisions.md`. Entries are never rewritten. A later entry that corrects an earlier one says so and links it.
+
+Entry format: `## YYYY-MM-DD - short title`, then bullets. Mark anything not checked this session as `unverified`.
+
+---
+
+## 2026-12-27 - Phase 2 status audit and role-split sweeps found
+
+- State on `main` at `599aa0f` (2026-12-11, merge of PR #97). Uncommitted: formatting and two comments in `pipeline/repolace_pipeline/run.py` and `rag/retrieval/index.py`; untracked `log.json` (a 2026-12-14 product run on `repolace/demo-config-parser` issue 1: outcome `failed`, stop reason `step_cap`, no PR because PRs were off).
+- `git fetch --all --tags --prune` run this session. `origin/phase-2/agents` is still `90c0be7` (2026-10-25), 13 commits ahead of its merge base and 163 behind `origin/main`.
+- Phase 2 bullets: worker pool, conflict resolver and UI are on `main` (files per the audit: `worker/repolace_worker/tasks.py`, `pipeline/repolace_pipeline/conflicts.py`, `api/repolace_api/ui/`). Only the role split is unmerged.
+- Role-split sweeps are recorded in `BENCHMARK/data/` (not in `eval/runs/`; their manifests point at the `repolace-roles` and `repolace-mixed` worktrees, absent from this checkout). Counts read from each `counts.json` and `manifest.json`:
+  - `sweep-r1`, 2026-10-25, `2a57210`: 54 rows planned, 2 passed, 5 failed, 3 failed-without-outcome, 44 never ran. Partial.
+  - `sweep-r2`, 2026-10-28, `90c0be7`, Gemini 3.1 Pro, roles on: 54 rows, 30 passed, 24 failed. Complete.
+  - `sweep-m1`, 2026-10-28, `196bbfe` (`exp/roles-mixed`), 3.8 Flash editor with 3.1 Pro for plan, review and debug: 54 rows, 23 passed, 31 failed. Complete.
+  - `sweep-4` (single agent, headline), 2026-10-23, `f02ccb3`: 29 passed, 13 failed, 12 lost without outcome.
+- From `BENCHMARK/site/data/report.json` as relayed by a subagent, not opened directly (unverified): `sweep-r2` interval 35 to 76%, McNemar against the baseline 3 to 0 (p = 0.25); `sweep-m1` interval 20 to 65%, 4 to 0 (p = 0.125). Cost per task about $0.69 (r2) and $0.33 (m1), totals derived, not recorded.
+- Docs found stale against the above: `CLAUDE.md` (Phase 1 status, "partial runs"), `docs/benchmark.md:55`, `README.md:14`, `docs/INTERVIEW_GUIDE.md:744-754` and `:854`, `BENCHMARK/blog-facts.md:157-179`. Not yet edited.
+- Completion dates of `sweep-r2` and `sweep-m1` are not recorded in any doc; only their start times are.
+- Mistake worth keeping: the first status answer in this session said the split had only partial runs, because the first search covered `eval/runs/` and `docs/` but not `BENCHMARK/data/`. A file-based status check has to cover `BENCHMARK/data/` for any benchmark claim.
+
+## 2026-12-27 - Phase 2 closed; stale role-split statements corrected
+
+- The user decided to close Phase 2 (see `decisions.md`). Corrected the role-split wording in `CLAUDE.md`, `README.md`, `docs/benchmark.md`, `docs/INTERVIEW_GUIDE.md`, `BENCHMARK/REPORT.md` and `BENCHMARK/blog-facts.md`, by an exact-match script that asserted one hit per edit.
+- Before writing figures into `CLAUDE.md` I re-read `BENCHMARK/site/data/report.json`: `sweep-r2` 30/54 (rate 0.556), McNemar baseline-only 3, variant-only 0, both passed 9, both failed 6, p = 0.25, Holm 0.5; `sweep-m1` 23/54 (0.426), 4 to 0, both passed 8, both failed 6, p = 0.125, Holm 0.375. The baseline there is the 35/54 substitution (0.648).
+- Found while doing it: `sweep-e1` (early-edit nudge) is also a complete grid, 31 passed and 23 failed per `BENCHMARK/data/sweep-e1/counts.json`. `CLAUDE.md` used to list the early-edit nudge as unmeasured. Its comparison against the baseline was not examined and is not summarised in the docs. Open item.
+- The interval figures for r2 and m1 (35 to 76%, 20 to 65%) and the per-task costs come from the subagent's reading of `report.json` and were not re-checked by me. unverified.
+- Not changed: uncommitted `run.py` and `index.py` formatting, and untracked `log.json`; left out of the Phase 2 commit.
