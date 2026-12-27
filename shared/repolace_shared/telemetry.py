@@ -1,4 +1,4 @@
-"""Tracing: one task is one trace, from the enqueue request to the pull request.
+"""Traces, logs and queue gauges: one task is one trace, from the enqueue request to the pull request.
 
 **Off unless `TELEMETRY_OTLP_ENDPOINT` is set.** Then every call here is OpenTelemetry's own no-op, so
 the tests, the CLI and the benchmark behave as if this module did not exist. The names are ours and not
@@ -11,13 +11,18 @@ spans leave the host. Nothing a repository, an issue or a model wrote may go in 
 diffs, tool arguments, test ids, paths or exception messages. A failure is recorded as its exception's
 type. For a benchmark task this is also what keeps hidden test names out (`.claude/rules/no-oracle.md`).
 
+A log line is exported as a reduced copy of the printed one (`logging._exportable`). Durations, failures, cost and tokens have no metric of
+their own: the collector derives them from the spans.
+
 **Telemetry never fails or delays a task.** Export runs on a background thread, a full queue drops spans,
 and a bad attribute is dropped and logged.
 """
 
+import math
 import os
 import re
 import threading
+import time
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from decimal import Decimal
@@ -73,7 +78,20 @@ _MODEL_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.:@/-]*")
 _MAX_TEXT = 120
 
 _propagator = TraceContextTextMapPropagator()
+#: The three SDK providers, or None while this process exports nothing of that kind.
 _provider: Any = None
+_logs: Any = None
+_meters: Any = None
+
+#: What `record_gauges` may send: the state of the queue, which no span shows.
+GAUGES = frozenset({"tasks.queued", "tasks.running", "tasks.stale", "tasks.oldest_queued_seconds"})
+_SEVERITIES = {"debug": 5, "info": 9, "warning": 13, "error": 17, "exception": 17, "critical": 21}
+
+
+def is_identifier(name: str, value: str) -> bool:
+    """Whether `value` is an id or an enum value, and not prose, code or a path."""
+    pattern = _MODEL_NAME if name in ("llm.model", "model") else _SAFE_TEXT
+    return len(value) <= _MAX_TEXT and pattern.fullmatch(value) is not None
 
 
 def _checked(name: str, value: Any) -> str | bool | int | float | None:
@@ -85,8 +103,7 @@ def _checked(name: str, value: Any) -> str | bool | int | float | None:
         return value
     if kind is bool and isinstance(value, bool):
         return value
-    pattern = _MODEL_NAME if name == "llm.model" else _SAFE_TEXT
-    if kind is str and isinstance(value, str) and len(value) <= _MAX_TEXT and pattern.fullmatch(value):
+    if kind is str and isinstance(value, str) and is_identifier(name, value):
         return value
     # The name only: the value is what was refused.
     log.error("telemetry.attribute.refused", attribute=name)
@@ -150,10 +167,43 @@ def current_ids() -> tuple[str, str] | None:
     return trace.format_trace_id(context.trace_id), trace.format_span_id(context.span_id)
 
 
-def install_provider(provider: Any) -> None:
-    """Trace to `provider` from now on. `configure_telemetry` for a real one, tests for an in-memory one."""
-    global _provider
-    _provider = provider
+def install_provider(provider: Any, *, logs: Any = None, meters: Any = None) -> None:
+    """Export to these from now on. `configure_telemetry` for real ones, tests for in-memory ones."""
+    global _provider, _logs, _meters
+    _provider, _logs, _meters = provider, logs, meters
+
+
+def export_log(level: str, line: str) -> None:
+    """Send one rendered log line, already reduced to what may leave the host, tied to the current span."""
+    if _logs is None:
+        return
+    from opentelemetry.logs import SeverityNumber
+
+    number = _SEVERITIES.get(level, 9)
+    _logs.get_logger("repolace").emit(
+        severity_number=SeverityNumber(number), severity_text=level, body=line, timestamp=time.time_ns()
+    )
+
+
+def gauges_enabled() -> bool:
+    return _meters is not None
+
+
+def record_gauges(values: Mapping[str, float]) -> None:
+    """Send these values now. Blocks for up to one export timeout, so only a periodic job calls it.
+
+    Sent at once and never repeated on a timer: when the job that measures them stops, the series stops
+    too, instead of reporting its last value for ever.
+    """
+    if _meters is None:
+        return
+    meter = _meters.get_meter("repolace")
+    for name, value in values.items():
+        if name not in GAUGES:
+            log.error("telemetry.gauge.refused", gauge=name)
+            continue
+        meter.create_gauge(name).set(value)
+    _meters.force_flush(EXPORT_TIMEOUT_SECONDS * 1000)
 
 
 def configure_telemetry(service: str) -> bool:
@@ -168,24 +218,33 @@ def configure_telemetry(service: str) -> bool:
     if _provider is not None:
         return True
     # Imported here so a process with telemetry off does not load the SDK, protobuf and requests.
+    from opentelemetry.exporter.otlp.proto.http.log_exporter import OTLPLogExporter
+    from opentelemetry.exporter.otlp.proto.http.metric_exporter import OTLPMetricExporter
     from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
+    from opentelemetry.sdk.logs import LoggerProvider
+    from opentelemetry.sdk.logs.export import BatchLogRecordProcessor
+    from opentelemetry.sdk.metrics import MeterProvider
+    from opentelemetry.sdk.metrics.export import PeriodicExportingMetricReader
     from opentelemetry.sdk.resources import Resource
     from opentelemetry.sdk.trace import TracerProvider
     from opentelemetry.sdk.trace.export import BatchSpanProcessor
 
     token = os.environ.get(TOKEN_ENV, "").strip()
-    exporter = OTLPSpanExporter(
-        endpoint=f"{endpoint}/v1/traces",
-        headers={"Authorization": f"Bearer {token}"} if token else None,
-        timeout=EXPORT_TIMEOUT_SECONDS,
-    )
-    provider = TracerProvider(
-        # Built directly: `Resource.create` also merges OTEL_RESOURCE_ATTRIBUTES and process details.
-        resource=Resource({"service.name": f"repolace-{service}"}),
-        shutdown_on_exit=False,
-    )
-    provider.add_span_processor(BatchSpanProcessor(exporter))
-    install_provider(provider)
+    headers = {"Authorization": f"Bearer {token}"} if token else None
+
+    def exporter(kind: Any, signal: str) -> Any:
+        return kind(endpoint=f"{endpoint}/v1/{signal}", headers=headers, timeout=EXPORT_TIMEOUT_SECONDS)
+
+    # Built directly: `Resource.create` also merges OTEL_RESOURCE_ATTRIBUTES and process details.
+    resource = Resource({"service.name": f"repolace-{service}"})
+    provider = TracerProvider(resource=resource, shutdown_on_exit=False)
+    provider.add_span_processor(BatchSpanProcessor(exporter(OTLPSpanExporter, "traces")))
+    logs = LoggerProvider(resource=resource, shutdown_on_exit=False)
+    logs.add_log_record_processor(BatchLogRecordProcessor(exporter(OTLPLogExporter, "logs")))
+    # No timer: `record_gauges` sends.
+    reader = PeriodicExportingMetricReader(exporter(OTLPMetricExporter, "metrics"), export_interval_millis=math.inf)
+    meters = MeterProvider([reader], resource=resource, shutdown_on_exit=False)
+    install_provider(provider, logs=logs, meters=meters)
     log.info("telemetry.started", service=service)
     return True
 
@@ -196,10 +255,12 @@ def shutdown() -> None:
     On a daemon thread with a bounded join, because the SDK's own flush can outlast the timeout it is given
     and an unreachable collector must not hold up a worker's exit.
     """
-    provider = _provider
-    if provider is None:
-        return
+    running = [p for p in (_provider, _logs, _meters) if p is not None]
     install_provider(None)
-    worker = threading.Thread(target=provider.shutdown, name="telemetry-shutdown", daemon=True)
-    worker.start()
-    worker.join(SHUTDOWN_TIMEOUT_SECONDS)
+    # One thread each, so one that hangs does not cost the others their last batch.
+    workers = [threading.Thread(target=p.shutdown, name="telemetry-shutdown", daemon=True) for p in running]
+    for worker in workers:
+        worker.start()
+    deadline = time.monotonic() + SHUTDOWN_TIMEOUT_SECONDS
+    for worker in workers:
+        worker.join(max(0.0, deadline - time.monotonic()))

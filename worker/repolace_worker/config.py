@@ -1,4 +1,4 @@
-"""Settings for the Celery worker and its two beat jobs."""
+"""Settings for the Celery worker and its beat jobs."""
 
 import math
 from functools import lru_cache
@@ -49,6 +49,8 @@ class WorkerSettings(BaseSettings):
     #: The reaper warns when a row has been stale for this many times the threshold: it means the
     #: maintenance worker was down, not that one task died.
     reaper_long_stale_factor: float = 3.0
+    #: How often the queue gauges are measured and sent (nothing is, with telemetry off).
+    queue_stats_interval_seconds: float = 60.0
     #: Beat messages older than this are dropped by the broker, so a maintenance outage does not
     #: replay a backlog of ticks on recovery.
     beat_expires_seconds: int = 60

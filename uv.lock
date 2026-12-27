@@ -2937,9 +2937,9 @@ dependencies = [
 requires-dist = [
     { name = "asyncpg", specifier = ">=0.29" },
     { name = "httpx", specifier = ">=0.27" },
-    { name = "opentelemetry-api", specifier = ">=1.30" },
-    { name = "opentelemetry-exporter-otlp-proto-http", specifier = ">=1.30" },
-    { name = "opentelemetry-sdk", specifier = ">=1.30" },
+    { name = "opentelemetry-api", specifier = ">=1.46" },
+    { name = "opentelemetry-exporter-otlp-proto-http", specifier = ">=1.46" },
+    { name = "opentelemetry-sdk", specifier = ">=1.46" },
     { name = "pgvector", specifier = ">=0.3" },
     { name = "pydantic-settings", specifier = ">=2.5" },
     { name = "pyjwt", extras = ["crypto"], specifier = ">=2.9" },

@@ -10,7 +10,7 @@ Be clear about this before relying on any of it.
 - Every benchmark sweep used the `repolace-run-task` CLI path, not the worker. All but one passed `--no-pr`; the one that did not (`sweep-pr-1`) opened 11 pull requests for its 11 passes.
 - The [deployment checks](#deployment-checks) below were run once, on one machine, on 2026-11-14.
 - The public site runs on the AWS deployment (CDK stack, deploy script, workflow). A push to `main` was built, deployed and verified by commit sha on `/healthz`. A nightly backup was restored into a scratch database on 2026-11-14 and the instance was rebooted once the same day (both below). Not yet tested: a restore with rows in the table, a rollback under a real failure.
-- Observability is structured JSON logs with a task id on every line, plus one OpenTelemetry trace per task when `TELEMETRY_OTLP_ENDPOINT` is set (off by default). There is no metrics or Grafana stack yet.
+- Observability is structured JSON logs with a task id on every line, plus one OpenTelemetry trace per task when `TELEMETRY_OTLP_ENDPOINT` is set (off by default). The same setting exports queue gauges and a reduced copy of each log line (no free text). There is no Grafana stack yet.
 
 ## Compose services
 

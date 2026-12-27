@@ -1,4 +1,4 @@
-"""The Celery application: broker, limits, and the two beat jobs.
+"""The Celery application: broker, limits, and the three beat jobs.
 
 Importing this module must stay light (the API image never imports it, and `celery inspect` does),
 so nothing here pulls the pipeline, torch or LiteLLM; the task modules do that inside functions.
@@ -15,6 +15,7 @@ _worker = get_worker_settings()
 RUN_TASK_NAME = "repolace.run_task"
 SWEEP_TASK_NAME = "repolace.sweep_queued"
 REAP_TASK_NAME = "repolace.reap_abandoned"
+QUEUE_STATS_TASK_NAME = "repolace.queue_stats"
 
 celery_app = Celery(
     "repolace_worker",
@@ -44,6 +45,7 @@ celery_app.conf.update(
     task_routes={
         SWEEP_TASK_NAME: {"queue": _worker.maintenance_queue},
         REAP_TASK_NAME: {"queue": _worker.maintenance_queue},
+        QUEUE_STATS_TASK_NAME: {"queue": _worker.maintenance_queue},
     },
     beat_schedule={
         "repolace-sweep-queued": {
@@ -54,6 +56,11 @@ celery_app.conf.update(
         "repolace-reap-abandoned": {
             "task": REAP_TASK_NAME,
             "schedule": _worker.reaper_interval_seconds,
+            "options": {"queue": _worker.maintenance_queue, "expires": _worker.beat_expires_seconds},
+        },
+        "repolace-queue-stats": {
+            "task": QUEUE_STATS_TASK_NAME,
+            "schedule": _worker.queue_stats_interval_seconds,
             "options": {"queue": _worker.maintenance_queue, "expires": _worker.beat_expires_seconds},
         },
     },

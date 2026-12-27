@@ -215,6 +215,9 @@ services:
     environment:
       <<: *worker-environment
       WORKER_ROLE: maintenance
+      # This service has no env file, so telemetry (off when empty) comes from compose's own variables.
+      TELEMETRY_OTLP_ENDPOINT: ${TELEMETRY_OTLP_ENDPOINT:-}
+      TELEMETRY_OTLP_TOKEN: ${TELEMETRY_OTLP_TOKEN:-}
     volumes:
       # The reaper must reach the *same* daemon the task workers use, and the same warning applies:
       # never the rootful /var/run/docker.sock.

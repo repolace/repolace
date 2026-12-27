@@ -163,7 +163,7 @@ class TestExport:
         yield
         telemetry.shutdown()
 
-    def test_a_span_reaches_the_collector_with_the_token(self, monkeypatch):
+    def test_a_span_a_log_line_and_a_gauge_reach_the_collector_with_the_token(self, monkeypatch):
         handler = type("Handler", (Collector,), {"seen": []})
         server = HTTPServer(("127.0.0.1", 0), handler)
         threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -172,14 +172,18 @@ class TestExport:
             monkeypatch.setenv(telemetry.TOKEN_ENV, "ingest-token")
             assert telemetry.configure_telemetry("test")
             with telemetry.span("stage.clone"):
-                pass
+                telemetry.export_log("info", "the-log-line")
+            telemetry.record_gauges({"tasks.queued": 3, "tasks.unknown": 1})
             telemetry.shutdown()
         finally:
             server.shutdown()
 
-        ((path, authorization, body),) = handler.seen
-        assert (path, authorization) == ("/v1/traces", "Bearer ingest-token")
-        assert b"stage.clone" in body and b"repolace-test" in body
+        assert {authorization for _, authorization, _ in handler.seen} == {"Bearer ingest-token"}
+        bodies = {path: body for path, _, body in handler.seen}
+        assert bodies.keys() == {"/v1/traces", "/v1/logs", "/v1/metrics"}
+        assert all(b"repolace-test" in body for body in bodies.values())
+        assert b"stage.clone" in bodies["/v1/traces"] and b"the-log-line" in bodies["/v1/logs"]
+        assert b"tasks.queued" in bodies["/v1/metrics"] and b"tasks.unknown" not in bodies["/v1/metrics"]
 
     def test_an_unreachable_collector_delays_nothing_and_shutdown_is_bounded(self, monkeypatch):
         monkeypatch.setenv(telemetry.ENDPOINT_ENV, "http://127.0.0.1:1")

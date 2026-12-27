@@ -64,6 +64,7 @@ def test_celery_is_configured_for_long_acks_late_work():
     assert {entry["task"] for entry in conf.beat_schedule.values()} == {
         "repolace.sweep_queued",
         "repolace.reap_abandoned",
+        "repolace.queue_stats",
     }
 
 
