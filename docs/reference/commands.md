@@ -58,6 +58,15 @@ analyse two gold runs and write VALIDATION.md
 | `--output` | `None` |  |
 | `--runner-timeout-seconds` | `DEFAULT_WALL_CLOCK_SECONDS` | the per-task wall clock the sweep will run under (default: the runner's own) |
 
+### `repolace-eval history`
+
+list every recorded run over time, from BENCHMARK/data
+
+| Argument | Default | Help |
+| --- | --- | --- |
+| `--data-dir` | `DEFAULT_DATA_DIR` |  |
+| `--out` |  | write here instead of printing |
+
 ### `repolace-eval report`
 
 write the benchmark report from the database

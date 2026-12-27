@@ -78,7 +78,7 @@ For all 54 final rows, the model call number of the first `edit_file`/`create_fi
 
 Permutation test on the mean difference (-12.0 calls): p < 0.0001; on the median (-15): p = 0.0001. Probability that a random passing task edits before a random failing one: 0.84. Among the 17 step-cap failures the median first edit is call 25; among the 24 submitted passes it is call 10. In the step-cap failures 63.5% of tool calls were `run_tests`/`run_python`, 28.4% reads and searches, 8.1% edits.
 
-This is descriptive. Hard instances need more investigation before they can be edited, so some of the gap is difficulty, not behaviour. It is the reason an early-edit variant (`exp/early-edit`, sweep-e1) was built; whether it helps is a separate, still-open experiment and is not part of this report.
+This is descriptive. Hard instances need more investigation before they can be edited, so some of the gap is difficulty, not behaviour. It is the reason an early-edit variant (`exp/early-edit`, sweep-e1) was built; it did not help and did not move the first edit earlier (`docs/benchmark.md`), and is not part of this report.
 
 ![First edit by outcome](figures/first_edit_by_outcome.svg)
 

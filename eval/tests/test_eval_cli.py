@@ -34,6 +34,7 @@ class TestDispatch:
             "enqueue": "harness.enqueue",
             "run": "harness.runner",
             "report": "harness.report",
+            "history": "harness.history",
             "retrieval": "harness.retrieval_eval",
         }
 

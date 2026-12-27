@@ -28,6 +28,7 @@ SUBCOMMANDS: dict[str, tuple[str, str]] = {
     "enqueue": ("harness.enqueue", "enqueue benchmark tasks for a run and write its manifest"),
     "run": ("harness.runner", "run a run's queued tasks, K at a time"),
     "report": ("harness.report", "write the benchmark report from the database"),
+    "history": ("harness.history", "list every recorded run over time, from BENCHMARK/data"),
     "retrieval": ("harness.retrieval_eval", "evaluate retrieval strategies (loads the embedding model)"),
 }
 
