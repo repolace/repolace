@@ -96,3 +96,9 @@ Entry format: `## YYYY-MM-DD - short title`, then bullets. Mark anything not che
 - The CLI profile `repolace` signs in to the app host's account as a non-root user. A read-only inventory found both existing stacks healthy, 4 of 8 vCPUs in use, no inbound rule on either host, and **no budget and no CloudWatch alarm**. Listing secret names timed out twice, so which secrets exist is unverified.
 - `RepolaceObsStack`, `bootstrap-obs.sh`, `deploy-obs.sh` and the trace proxy are written. The template synthesizes with the real network ids. `deploy-obs.sh` ran on a laptop's rootless daemon with the AWS and GitHub fetches stubbed: a first boot in 46 s and an upgrade in 38 s, each sending a trace and reading it back. That run found that the script checked Grafana before it had started; fixed. `bootstrap-obs.sh` has only had a syntax check.
 - CI now runs the AWS stack tests, which no pull request ran before.
+
+## 2026-12-27 - Observability host deployed
+
+- `RepolaceObsStack` created with the user's approval from commit `4948cf4` (PR #105), in 181 s. The first boot finished in 76 s with nothing to fix. `deploy-obs.sh` sent a trace and read it back, and requests without the right token were refused.
+- The app does not send anything to it yet: its two env secrets need the endpoint and tokens, and then an app deploy. No real task's trace has been seen.
+- A machine whose IPv6 is broken needs `--cli-connect-timeout 2` on Secrets Manager calls. The CLI tries every IPv6 address for 60 s each, and by then the request's signature has expired (`InvalidSignatureException`).
