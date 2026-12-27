@@ -1211,6 +1211,9 @@ class TestInterruption:
         env = child_base_env(tmp_path, {str(task.id): {"claim": True, "grandchild": True, "hang": True}}, dsn=postgres_url)
         env.update({
             "DATABASE_URL": postgres_url, "DRIVER_CALLS": str(tmp_path / "calls.jsonl"), "DRIVER_CHILD": RECORDING_CHILD,
+            # Required by SharedSettings and used by nothing here. Without them the test passes only
+            # on a machine whose repository root has a `.env`.
+            "REDIS_URL": "redis://localhost:6379/0", "CELERY_BROKER_URL": "amqp://guest:guest@localhost:5672//",
         })
         out = (tmp_path / "driver.out").open("w")
         process = subprocess.Popen(

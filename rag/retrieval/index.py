@@ -359,6 +359,7 @@ async def reindex_if_stale(
         await asyncio.to_thread(_assert_git_root, repo_path)
 
         if repo.indexed_commit_sha is None:
+            # Not indexed yet
             count = await _full_index(db, repo_id, repo_path, current_commit_sha, strategy)
         elif (indexed_with := repo.index_strategy or _LEGACY_STRATEGY) != strategy:
             log.info(
@@ -369,6 +370,7 @@ async def reindex_if_stale(
             )
             count = await _full_index(db, repo_id, repo_path, current_commit_sha, strategy)
         elif repo.indexed_commit_sha == current_commit_sha:
+            # no change hence no indexing required
             count = 0
         else:
             try:
@@ -406,6 +408,4 @@ async def reindex_if_stale(
 
 
 async def get_current_chunk_count(db: AsyncSession, repo_id: uuid.UUID) -> int:
-    return await db.scalar(
-        select(func.count()).select_from(CodeChunk).where(CodeChunk.repo_id == repo_id)
-    )
+    return await db.scalar(select(func.count()).select_from(CodeChunk).where(CodeChunk.repo_id == repo_id))

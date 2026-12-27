@@ -154,6 +154,8 @@ Source for DB rows: read-only SELECTs on `tasks` joined to `llm_calls` on `task_
 
 ### 2b. Sweeps r1, r2, e1, m1
 
+UPDATE 2026-12-27: the tables below are 2026-10-26 and 2026-10-28 snapshots taken mid-run and are out of date. Final counts from `BENCHMARK/data/<sweep>/counts.json`: r1 2 passed, 5 failed, 3 failed-status, 44 queued (abandoned); r2 30 passed, 24 failed; e1 31 passed, 23 failed; m1 23 passed, 31 failed. r2, e1 and m1 each ran all 54 rows.
+
 REFRESH 2026-10-28: the main repo's `eval/runs` has no such directories, but the manifests exist in the worktrees: `../repolace-roles/eval/runs/{sweep-r1,sweep-r2}/manifest.json`, `../repolace-early/eval/runs/sweep-e1/manifest.json`, `../repolace-mixed/eval/runs/sweep-m1/manifest.json`; the archived 10-25 manifests of r2 and e1 are under `eval/runs/archive-2026-10-28/`. The table below is the 2026-10-26 DB state (archived for r2 and e1); live state follows it.
 
 | sweep | planned | queued | running | failed | completed | completed-passed | completed-failed | any finished |

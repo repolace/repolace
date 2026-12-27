@@ -118,7 +118,7 @@ Reasonable counting rules span 44% to 69%. That spread, not any single digit, is
 - **One model, one prompt, one code revision**, with `--no-pr` (no PR-opening path was exercised).
 - **Provider variance.** Gemini 3.1 Pro Preview ran on dynamic shared quota, so outcomes are also a function of when the run happened. 429s are the only reason rows were lost, but tail latency and retries (and so wall time) depend on the day.
 - **The saved sweep-4 report is a mid-run snapshot** (`data/sweep-4-report.md` shows 11 harness errors; the finished database has 12). The CSVs are from the finished database and are what the analysis uses.
-- **Unrelated runs.** Gemini 3.8 Flash single agent (sweep-5, stopped at 8 passes of 31 finished tasks) and the role-split runs (sweep-r1, r2) are not headline results and are not included here.
+- **Unrelated runs.** Gemini 3.8 Flash single agent (sweep-5, stopped at 8 passes of 31 finished tasks) and the role-split runs (sweep-r1 partial; sweep-r2, 30/54, and the mixed-model sweep-m1, 23/54, both complete) are not headline results and are not included here. Neither complete run differs detectably from the single agent (exact McNemar on run index 0, 3 to 0 and 4 to 0, p = 0.25 and 0.125).
 
 ## 10. Reproducing
 

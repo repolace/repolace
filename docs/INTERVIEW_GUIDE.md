@@ -742,7 +742,9 @@ run is incomplete and unreported). It is evidence that Flash-tier is far below P
 | Run | What | Result |
 |---|---|---|
 | `sweep-r1` (role split as built) | Stopped after 10 of 54 rows | 2 passed, 5 failed, 3 harness errors (`runner: interrupted`); of 7 scored tasks the stop reasons were 4 `no_change`, 3 `step_cap`. The report is `PARTIAL (10 of 54)`, so 4% is meaningless. |
-| `sweep-r2` (planner fix, commit `90c0be7`) | Stopped after Vertex 429s and then by the user | DB: 3 tasks finished (2 `no_change`, 1 `submitted`), 7 failed (provider), 0 passes |
+| `sweep-r2` (planner fix, commit `90c0be7`), first launch 2026-10-25 | Stopped after Vertex 429s and then by the user | DB: 3 tasks finished (2 `no_change`, 1 `submitted`), 7 failed (provider), 0 passes |
+| `sweep-r2`, relaunched 2026-10-28 | All 54 rows ran | 30 passed, 24 failed (55.6%, interval 35 to 76%); McNemar against the single agent on run index 0: 3 to 0, p = 0.25 |
+| `sweep-m1` (mixed: 3.8 Flash editor, 3.1 Pro plan/review/debug, `exp/roles-mixed`), 2026-10-28 | All 54 rows ran | 23 passed, 31 failed (42.6%, interval 20 to 65%); McNemar 4 to 0, p = 0.125 |
 
 Per the session, the diagnosis for `sweep-r1`: in all 7 finished tasks the planner called `submit_plan` zero times. It
 used its whole 10-step cap exploring, so the editor started with no plan and 25 steps. The fix (`90c0be7`, in
@@ -750,9 +752,10 @@ used its whole 10-step cap exploring, so the editor started with no plan and 25 
 hand-over call that offers only `submit_plan`. Per the session, in `sweep-r2` the planners submitted 5 of 5, but two
 finished tasks still ended `no_change` because the editor never edited.
 
-Conclusion on record: **not enough evidence either way, and the split is not merged to `main`.** Your rule is to merge
-it only if it beats, or at least does not regress, the single agent on the same instances. Do not claim the split "does
-not work" or "works".
+Conclusion on record (2026-12-27): **the split was measured on two complete grids and shows no detectable difference from
+the single agent, so it is not merged to `main`.** Your rule is to merge it only if it beats, or at least does not
+regress, the single agent on the same instances; it does not beat it. The direction favours the single agent, but 3 to 0
+and 4 to 0 cannot reach significance at 18 instances. Do not claim the split "does not work" or "works".
 
 ### Experiment in progress (no results)
 
@@ -819,7 +822,7 @@ points wide even before the substitution).
 | Lost rows are re-run as a **new run id**, never into the old one (`rows` manifest key, uncommitted) | The old run's headline stays honest and unedited; the two are never pooled by the tool | a cleaner way to report a pooled figure is built |
 | OpenRouter calls pinned to one endpoint tag, fallbacks off; `extra_body` reserved (uncommitted) | Another host is another price and quantisation, i.e. a different model | – |
 | NVIDIA entry priced at an explicit 0 (uncommitted) | The hosted endpoint is free; zero is recorded as a decision, not a missing price | a paid tier is used |
-| Role split stays unmerged | Merge only if it beats or at least does not regress the single agent on the same instances; the evidence so far is inconclusive | `sweep-r` runs finish |
+| Role split stays unmerged | Merge only if it beats or at least does not regress the single agent on the same instances; two complete grids (30/54, 23/54) show no detectable difference | closed 2026-12-27 |
 
 ---
 
@@ -851,7 +854,7 @@ points wide even before the substitution).
 14. **Step-cap passes.** 11 of the 35 passes in the combined `sweep-4` + `sweep-4b` figure ended on `step_cap`, not
     `submitted`. They are valid passes under the scorer, but in product mode they would not have opened a PR.
 15. **Retrieval and embedding truncation still unmeasured**, and every benchmark repo is indexed with `truncate`.
-16. **The role split is unproven.** Two partial runs found and fixed one real bug, then ran out of clean evidence.
+16. **The role split is measured and does not beat the single agent.** The first run found and fixed one real bug (the planner never handed over a plan). The relaunch on the fix, and the mixed-model variant, are complete grids (30/54 and 23/54) with no detectable difference from the single agent.
 17. **The new providers are mock-tested only** in the repo. OpenRouter never ran (no credits); the NVIDIA live call hung
     (per the 2026-10-25 session). The `rows` re-run code and the gateway changes are uncommitted.
 
@@ -945,11 +948,13 @@ just before real tasks fail (per the 2026-10-25 session). So I added the re-run-
 that wants three probe successes, and I would say plainly that a benchmark on a Preview endpoint needs a footnote.
 
 **Q: Why did you not merge the role split?**
-Because my rule is that it must beat or at least not regress the single agent on the same instances, and I do not have
-that evidence. `sweep-r1` found a real bug (the planner never called `submit_plan`, so the editor ran with no plan and
-4 of 7 finished tasks ended `no_change`). I fixed it (`90c0be7`). `sweep-r2` then finished only 3 tasks before 429s and
-my stopping it, with 0 passes, and two still ended `no_change`. That is not enough to say the split is worse or better.
-It stays on `origin/phase-2/agents`, off by default, proven not to change the single-agent path.
+Because my rule is that it must beat or at least not regress the single agent on the same instances, and it does not
+beat it. `sweep-r1` found a real bug (the planner never called `submit_plan`, so the editor ran with no plan and 4 of 7
+finished tasks ended `no_change`). I fixed it (`90c0be7`). The relaunched `sweep-r2` ran all 54 rows and passed 30; the
+mixed-model variant `sweep-m1` passed 23. Against the single agent's 29/54 official (35/54 substituted) the paired
+exact tests are 3 to 0 and 4 to 0, p = 0.25 and 0.125, so there is no detectable difference, with the direction
+favouring the single agent. It stays on `origin/phase-2/agents`, off by default, proven not to change the single-agent
+path.
 
 **Q: How would you make the headline cleaner?**
 Re-run the lost rows as a separate run, which I did, and report both numbers side by side instead of a substitution:
