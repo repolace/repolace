@@ -1,0 +1,95 @@
+extensions:
+  bearertokenauth:
+    token: ${env:TELEMETRY_OTLP_TOKEN}
+
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+        auth:
+          authenticator: bearertokenauth
+
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 200
+    spike_limit_mib: 50
+
+# Both connectors emit deltas, and Prometheus stores them as they are: query with sum_over_time, never rate or
+# increase. A running total would lose the first value after every collector restart, which at a few tasks a day
+# is a real share of the spend.
+connectors:
+  # Calls, failures and durations of every span.
+  span_metrics:
+    histogram:
+      unit: s
+      explicit:
+        buckets: [100ms, 500ms, 1s, 5s, 15s, 30s, 1m, 2m, 5m, 10m, 20m, 30m, 1h, 2h]
+    # Every one of these has a small, fixed set of values. Never add task.id: one series per task.
+    dimensions:
+      - name: error.type
+      - name: task.benchmark
+      - name: task.status
+      - name: task.outcome
+      - name: task.stop_reason
+      - name: llm.model
+      - name: llm.error_kind
+      - name: tool.name
+      - name: tool.error
+      - name: sandbox.kind
+    aggregation_temporality: AGGREGATION_TEMPORALITY_DELTA
+    metrics_flush_interval: 15s
+
+  # What a span's attributes add up to.
+  signal_to_metrics:
+    spans:
+      - name: llm.cost
+        description: Model spend in US dollars
+        attributes: [{key: llm.model}, {key: llm.stage}]
+        conditions: ['attributes["llm.cost_usd"] != nil']
+        sum: {value: 'attributes["llm.cost_usd"]', monotonic: true}
+      - name: llm.input_tokens
+        attributes: [{key: llm.model}]
+        conditions: ['attributes["llm.input_tokens"] != nil']
+        sum: {value: 'attributes["llm.input_tokens"]', monotonic: true}
+      - name: llm.cached_input_tokens
+        attributes: [{key: llm.model}]
+        conditions: ['attributes["llm.cached_input_tokens"] != nil']
+        sum: {value: 'attributes["llm.cached_input_tokens"]', monotonic: true}
+      - name: llm.output_tokens
+        attributes: [{key: llm.model}]
+        conditions: ['attributes["llm.output_tokens"] != nil']
+        sum: {value: 'attributes["llm.output_tokens"]', monotonic: true}
+      - name: task.queue_wait
+        description: Seconds between enqueue and claim
+        unit: s
+        attributes: [{key: task.benchmark}]
+        conditions: ['attributes["task.queue_seconds"] != nil']
+        histogram:
+          buckets: [1, 5, 15, 60, 300, 900, 3600]
+          value: 'attributes["task.queue_seconds"]'
+
+exporters:
+  otlp_http/tempo:
+    endpoint: http://tempo:4318
+  otlp_http/prometheus:
+    endpoint: http://prometheus:9090/api/v1/otlp
+  otlp_http/loki:
+    endpoint: http://loki:3100/otlp
+
+service:
+  extensions: [bearertokenauth]
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter]
+      exporters: [otlp_http/tempo, span_metrics, signal_to_metrics]
+    metrics:
+      receivers: [otlp, span_metrics, signal_to_metrics]
+      processors: [memory_limiter]
+      exporters: [otlp_http/prometheus]
+    logs:
+      receivers: [otlp]
+      processors: [memory_limiter]
+      exporters: [otlp_http/loki]

@@ -10,7 +10,7 @@ Be clear about this before relying on any of it.
 - Every benchmark sweep used the `repolace-run-task` CLI path, not the worker. All but one passed `--no-pr`; the one that did not (`sweep-pr-1`) opened 11 pull requests for its 11 passes.
 - The [deployment checks](#deployment-checks) below were run once, on one machine, on 2026-11-14.
 - The public site runs on the AWS deployment (CDK stack, deploy script, workflow). A push to `main` was built, deployed and verified by commit sha on `/healthz`. A nightly backup was restored into a scratch database on 2026-11-14 and the instance was rebooted once the same day (both below). Not yet tested: a restore with rows in the table, a rollback under a real failure.
-- Observability is structured JSON logs with a task id on every line, plus one OpenTelemetry trace per task when `TELEMETRY_OTLP_ENDPOINT` is set (off by default). The same setting exports queue gauges and a reduced copy of each log line (no free text). There is no Grafana stack yet.
+- Observability is structured JSON logs with a task id on every line, plus one OpenTelemetry trace per task when `TELEMETRY_OTLP_ENDPOINT` is set (off by default). The same setting exports queue gauges and a reduced copy of each log line (no free text). Grafana runs locally from a compose profile ([below](#traces-metrics-and-logs)); it has only been fed synthetic tasks, and it is not deployed.
 
 ## Compose services
 
@@ -96,6 +96,35 @@ If you raise `WORKER_TASK_BOUND_SECONDS`, raise `consumer_timeout` in `infra/rab
 | A benchmark row is published by hand | The worker refuses it untouched; the eval runner owns those rows |
 
 **A row is never re-run.** A retry could re-enter a row that is half done. To try an issue again, enqueue a new task.
+
+## Traces, metrics and logs
+
+`infra/observability/` holds an OpenTelemetry Collector, Tempo, Prometheus, Loki and Grafana, all on localhost and off by default:
+
+```bash
+docker compose -f infra/docker-compose.yml --profile observability up -d
+```
+
+To send to it, set these in `infra/api.env` and `infra/worker.env`, and export both in the shell that runs compose, because `worker-maintenance` has no env file and takes them from there. A process on the host uses `http://localhost:4318`.
+
+```bash
+TELEMETRY_OTLP_ENDPOINT=http://otel-collector:4318
+TELEMETRY_OTLP_TOKEN=local
+```
+
+Open <http://localhost:3000> (`admin`, and `GRAFANA_ADMIN_PASSWORD` or `admin`). The `repolace` folder has three dashboards: tasks, cost and model, queue and worker. A row in "Recent tasks" opens that task's trace, and a trace links to its logs. Error text is withheld from the exported logs; read it on the host by task id.
+
+| Alert | Fires when |
+|---|---|
+| A worker died mid-task | a running task has been stale for 3 min |
+| Tasks are waiting too long | the oldest queued task is over 15 min old, for 5 min |
+| Tasks are failing | at least 2 tasks, and half of all tasks, failed in 6 h |
+| Model spend is near the daily cap | over $8 in 24 h |
+| The maintenance worker is not reporting | no queue measurement for 10 min |
+
+Alerts show in Grafana only. Nobody is notified until a contact point is added there. Everything is kept for 14 days.
+
+Counts and costs are stored as deltas, so query them with `sum_over_time`, not `rate` or `increase`. A dashboard edited in Grafana is not saved to the repository: export its JSON over the file in `infra/observability/grafana/dashboards/`.
 
 ## Public site deployment
 
