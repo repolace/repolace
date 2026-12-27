@@ -35,6 +35,7 @@ from decimal import Decimal
 from typing import Any, NoReturn
 
 import structlog
+from repolace_shared import telemetry
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 # Pin LiteLLM to the price map bundled with the installed version, *before* it is
@@ -393,6 +394,19 @@ class _ProviderFailure(Exception):
         self.transient = transient
 
 
+def _span_attributes(response: "LLMResponse") -> dict[str, Any]:
+    """What a trace says about an answered call: identifiers and counts, never the text."""
+    return {
+        "llm.model": response.model,
+        "llm.provider": response.provider,
+        "llm.input_tokens": response.usage.input_tokens,
+        "llm.cached_input_tokens": response.usage.cached_input_tokens,
+        "llm.output_tokens": response.usage.output_tokens,
+        "llm.cost_usd": response.cost_usd,
+        "llm.retries": response.retries,
+    }
+
+
 class LLMClient:
     def __init__(
         self,
@@ -630,6 +644,32 @@ class LLMClient:
         `UnpricedModelError`, `MissingProviderKey` and `NoTaskScope` before any
         spend; `LLMCallError` when the provider fails for good.
         """
+        with telemetry.span("llm.call", {"llm.stage": stage, "llm.attempt": attempt}) as span:
+            try:
+                response = await self._complete(
+                    stage, messages, tools, attempt=attempt, cache=cache, litellm_kwargs=litellm_kwargs
+                )
+            except BudgetExceeded as exc:
+                # Raised after a call that crossed the cap: that call was answered and paid for.
+                if exc.response is not None:
+                    span.set(_span_attributes(exc.response))
+                raise
+            except LLMCallError as exc:
+                span.set({"llm.model": exc.model, "llm.retries": exc.retries, "llm.error_kind": exc.kind})
+                raise
+            span.set(_span_attributes(response))
+            return response
+
+    async def _complete(
+        self,
+        stage: str,
+        messages: Sequence[Mapping[str, Any]],
+        tools: Sequence[Mapping[str, Any]] | None,
+        *,
+        attempt: int | None,
+        cache: bool | None,
+        litellm_kwargs: dict[str, Any],
+    ) -> LLMResponse:
         reserved = _RESERVED_KWARGS & litellm_kwargs.keys()
         if reserved:
             raise TypeError(f"complete() cannot pass {sorted(reserved)} through to LiteLLM")

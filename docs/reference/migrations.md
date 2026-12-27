@@ -4,7 +4,7 @@
 
 Every revision in `api/alembic/versions`, read statically.
 
-Head: `0021`
+Head: `0022`
 
 | Revision | Down revision | Summary | File |
 | --- | --- | --- | --- |
@@ -29,3 +29,4 @@ Head: `0021`
 | `0019` | `0018` | add tasks.user_id | `0019_add_tasks_user_id.py` |
 | `0020` | `0019` | add subscriptions.cancel_at | `0020_add_subscriptions_cancel_at.py` |
 | `0021` | `0020` | add user_repositories | `0021_add_user_repositories.py` |
+| `0022` | `0021` | add tasks.traceparent | `0022_add_tasks_traceparent.py` |

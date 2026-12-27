@@ -26,6 +26,7 @@ from types import MappingProxyType
 from typing import Protocol
 
 import structlog
+from repolace_shared import telemetry
 from repolace_shared.git import redact
 
 from verify.config import SCRIPT_PATH
@@ -174,6 +175,15 @@ def _check_targets(targets: Sequence[str]) -> tuple[str, ...]:
     return checked
 
 
+def _suite_attributes(result: SuiteResult) -> dict[str, object]:
+    """Counts only. Test ids can name a benchmark's hidden tests, and `error` can carry their output."""
+    return {
+        "sandbox.passed": len(result.passed),
+        "sandbox.failed": len(result.failed),
+        "sandbox.error": result.error is not None,
+    }
+
+
 class Verifier:
     """One task's Verify stage: build the environment once, then run per attempt.
 
@@ -267,13 +277,20 @@ class Verifier:
         the sandbox mounts -- and on every scored run, baseline included, so the
         baseline and each attempt see the same tests.
         """
+        with telemetry.span("sandbox.run", {"sandbox.kind": "scored", "sandbox.attempt": attempt}) as span:
+            result = await self._run_scored(workspace, attempt)
+            span.set(_suite_attributes(result))
+            return result
+
+    async def _run_scored(self, workspace: Workspace, attempt: int) -> SuiteResult:
         source_dir = await workspace.export_tree(attempt)
         results_dir = await workspace.results_dir(attempt)
 
         if self._env is None:
             install = install_commands(self.spec, source_dir)
             cache_key = image_cache_key(self.spec, install, source_dir)
-            self._env = await self.backend.prepare(self.spec, source_dir, cache_key)
+            with telemetry.span("sandbox.prepare"):
+                self._env = await self.backend.prepare(self.spec, source_dir, cache_key)
             log.info(
                 "verify.environment.ready",
                 attempt=attempt,
@@ -394,9 +411,12 @@ class Verifier:
             source_dir = await workspace.export_tree(label)
             await self._lay_generated(source_dir)
             results_dir = await workspace.results_dir(label)
-            return await self.backend.run_tests(
-                env, source_dir, results_dir, spec, container_name=name
-            )
+            with telemetry.span("sandbox.run", {"sandbox.kind": "probe"}) as span:
+                result = await self.backend.run_tests(
+                    env, source_dir, results_dir, spec, container_name=name
+                )
+                span.set(_suite_attributes(result))
+                return result
         except SandboxError as exc:
             # Redacted again here, not only in the exception's constructor: this
             # text goes to the model, and a subclass that overrides `__str__`
@@ -455,14 +475,17 @@ class Verifier:
             results_dir = await workspace.results_dir(label)
             script_path = results_dir / Path(SCRIPT_PATH).name
             await asyncio.to_thread(_write_script, script_path, code)
-            return await self.backend.run_script(
-                env,
-                source_dir,
-                script_path,
-                self.spec,
-                container_name=name,
-                timeout_seconds=timeout_seconds,
-            )
+            with telemetry.span("sandbox.run", {"sandbox.kind": "script"}) as span:
+                result = await self.backend.run_script(
+                    env,
+                    source_dir,
+                    script_path,
+                    self.spec,
+                    container_name=name,
+                    timeout_seconds=timeout_seconds,
+                )
+                span.set({"sandbox.error": result.error is not None})
+                return result
         except SandboxError as exc:
             return ScriptResult(exit_code=None, error=redact(str(exc)))
         finally:

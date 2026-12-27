@@ -35,3 +35,11 @@ Entry format: `## YYYY-MM-DD - short title`, then bullets. Mark anything not che
 - Running every suite in a clean worktree with no `.env` found three failures that a developer machine hid. `api/tests/test_docs_site.py::test_committed_pages_are_current`: commit `80b4d9d` changed `docs/benchmark.md` and not the built page. Two cases of `eval/tests/test_eval_runner.py::test_a_real_runner_process_given_the_signal_kills_its_children`: the child needed `REDIS_URL` and `CELERY_BROKER_URL` from the repository's `.env`. All three fixed.
 - `REPOLACE_TEST_SHARD` added (`conftest.py`): the pipeline suite took 9 min 5 s as one process beside the other suites.
 - AWS: the CLI profile `repolace` does not exist on this machine yet, so the account is not verified and nothing has run there.
+
+## 2026-12-27 - PR #98 merged; tracing written
+
+- PR #98 merged as `fe86d72` after its first CI run on GitHub: 13 of 13 checks passed, the slowest job 3 min 24 s. Merging queued `deploy-app` and `deploy-site`, both waiting for approval.
+- Tracing (branch `phase-3/tracing`): `shared/repolace_shared/telemetry.py`, migration 0022 (`tasks.traceparent`), spans for enqueue, task, stage, model call, tool call and sandbox run. Off unless `TELEMETRY_OTLP_ENDPOINT` is set. Reasoning in `.claude/rules/observability.md`.
+- Shown by tests with the real graph, tools and gateway client and a fake provider and sandbox: one connected trace per task, and a sentinel planted in the issue, the model's replies and a test id is in no span.
+- Not shown: a trace through a real broker and worker, or into a real collector (Tempo). Those are the next steps.
+- `task_id` is now on the claim and heartbeat log lines, which lacked it.

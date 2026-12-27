@@ -311,6 +311,9 @@ class Task(Base):
     #: `conflicting`, and only then (`ck_tasks_conflict_reason_needs_conflicting`), so
     #: `error_message` keeps its one meaning.
     conflict_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    #: The trace this task's spans belong to (W3C `traceparent`), written at enqueue, or at the claim
+    #: when the row had none. NULL when tracing was off (`repolace_shared.telemetry`).
+    traceparent: Mapped[str | None] = mapped_column(String, nullable=True)
     #: Who started the task, set only when billing sign-in is configured and someone is signed in
     #: (migration 0019). NULL for benchmark rows, CLI-started tasks, tasks from before sign-in
     #: existed, and every task on an install with no sign-in; NULL is never counted against anyone's

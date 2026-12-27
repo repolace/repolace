@@ -167,6 +167,7 @@ Tables and columns declared in `shared/repolace_shared/db/models.py`, read stati
 | `heartbeat_at` | `DateTime(timezone=True)` | yes |
 | `claimed_by` | `Text` | yes |
 | `conflict_reason` | `Text` | yes |
+| `traceparent` | `String` | yes |
 | `user_id` | `UUID(as_uuid=True)` | yes |
 
 ## `user_repositories`

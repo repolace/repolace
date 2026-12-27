@@ -1,3 +1,4 @@
+import asyncio
 import logging
 import os
 from collections.abc import AsyncIterator
@@ -7,6 +8,8 @@ from fastapi import FastAPI
 from repolace_shared.db.session import create_engine, create_session_factory
 from repolace_shared.github.client import GithubClient
 from repolace_shared.logging import configure_logging
+from repolace_shared.telemetry import configure_telemetry
+from repolace_shared.telemetry import shutdown as shutdown_telemetry
 
 from repolace_api.config import UiSettings, access_startup_error, get_billing_settings, get_settings
 from repolace_api.publisher import CeleryTaskPublisher
@@ -36,6 +39,7 @@ class RedactOAuthCallback(logging.Filter):
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     configure_logging("api")
+    configure_telemetry("api")
     logging.getLogger("uvicorn.access").addFilter(RedactOAuthCallback())
     settings = get_settings()
     problem = access_startup_error(get_billing_settings(), sorted(parse_allowed_hosts(UiSettings().ui_allowed_hosts)))
@@ -54,6 +58,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
     await app.state.github_client.aclose()
     await engine.dispose()
+    await asyncio.to_thread(shutdown_telemetry)
 
 
 app = FastAPI(title="repolace", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
