@@ -29,6 +29,8 @@ Read by compose services: `api`.
 | `GITHUB_OAUTH_CLIENT_ID` |  |
 | `GITHUB_OAUTH_CLIENT_SECRET` |  |
 | `DEV_NO_AUTH` | Sign-in above is required: every repo and task route needs it, and the API refuses to start without it. For a local-only install with no sign-in, set DEV_NO_AUTH=1 (refused unless every UI_ALLOWED_HOSTS entry is loopback and API_BASE_URL is plain http). Never on a shared host. |
+| `TEMPO_URL` | The task page's Timeline (optional; empty, there is none). Tempo's origin, and the bearer token that reads traces if it wants one. (With the `observability` compose profile: http://tempo:3200 and no token.) |
+| `TEMPO_TOKEN` |  |
 
 ## `infra/worker.env.example`
 

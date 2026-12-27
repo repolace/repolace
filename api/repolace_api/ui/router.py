@@ -5,7 +5,7 @@ change to a JSON response cannot leave the pages behind.
 """
 
 import time
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from enum import Enum
 from pathlib import Path
@@ -57,12 +57,15 @@ from repolace_api.routes.repos import (
     require_push,
     visible_repos,
 )
-from repolace_api.routes.tasks import load_agent_calls, load_now_passing, load_task_detail
-from repolace_api.schemas import IssueOut, RepoOut
+from repolace_api.routes.tasks import load_agent_calls, load_now_passing, load_task_detail, load_trace_id
+from repolace_api.schemas import IssueOut, RepoOut, TaskDetail
 from repolace_api.spend_cap import daily_spend_cap
+from repolace_api.traces import TraceReader, TraceUnavailable
 from repolace_api.ui import format as fmt
 from repolace_api.ui.security import same_origin
+from repolace_api.ui.timeline import build_timeline
 from repolace_api.ui.views import (
+    LIVE_STATUSES,
     OUTCOME_FILTERS,
     POLL,
     REPO_TASK_WORDS,
@@ -83,6 +86,9 @@ ISSUE_CACHE_SECONDS = 60.0
 #: The picker shows at most this many matches, and says so.
 ISSUE_LIST_LIMIT = 100
 MAX_FORM_BYTES = 16_384
+#: Spans are sent in batches, so a trace is whole a few seconds after its task ends. Until this long after, the
+#: Timeline asks again instead of calling it missing.
+TRACE_SETTLE = timedelta(minutes=2)
 #: The footer's "Source" and licence links. Here because the templates carry no literal URL.
 SOURCE_URL = "https://github.com/repolace/repolace"
 
@@ -320,15 +326,49 @@ async def _detail_view(db: AsyncSession, task_id: UUID, viewer: Viewer) -> Detai
 
 
 @router.get("/tasks/{task_id}", response_class=HTMLResponse)
-async def task_page(task_id: UUID, db: AsyncSession = Depends(get_db), viewer: Viewer = Depends(require_viewer)) -> HTMLResponse:
-    return render("task.html", v=await _detail_view(db, task_id, viewer))
+async def task_page(
+    request: Request, task_id: UUID, db: AsyncSession = Depends(get_db), viewer: Viewer = Depends(require_viewer)
+) -> HTMLResponse:
+    view = await _detail_view(db, task_id, viewer)
+    return render("task.html", v=view, timeline=_has_timeline(request, view.detail))
 
 
 @router.get("/tasks/{task_id}/live", response_class=HTMLResponse)
-async def task_live(task_id: UUID, db: AsyncSession = Depends(get_db), viewer: Viewer = Depends(require_viewer)) -> HTMLResponse:
+async def task_live(
+    request: Request, task_id: UUID, db: AsyncSession = Depends(get_db), viewer: Viewer = Depends(require_viewer)
+) -> HTMLResponse:
     """The polled part of the detail page. 286 tells htmx to stop polling once the task is terminal."""
     view = await _detail_view(db, task_id, viewer)
-    return render("_task_live.html", status_code=200 if view.live else 286, v=view)
+    timeline = _has_timeline(request, view.detail)
+    return render("_task_live.html", status_code=200 if view.live else 286, v=view, timeline=timeline)
+
+
+def _has_timeline(request: Request, detail: TaskDetail) -> bool:
+    """A finished product task, on an install that reads traces. A running stage has no span yet."""
+    return request.app.state.trace_reader is not None and detail.status not in LIVE_STATUSES and not detail.is_benchmark
+
+
+@router.get("/tasks/{task_id}/timeline", response_class=HTMLResponse)
+async def task_timeline(
+    request: Request, task_id: UUID, db: AsyncSession = Depends(get_db), viewer: Viewer = Depends(require_viewer)
+) -> HTMLResponse:
+    """The Timeline section, read from Tempo. A failure there is a sentence in the section, never an error page."""
+    detail = await load_task_detail(db, task_id, viewer)  # the access check
+    if detail is None or not _has_timeline(request, detail):
+        raise HTTPException(status_code=404, detail="task not found")
+    trace_id = await load_trace_id(db, detail)
+    await db.rollback()  # give the connection back before waiting on another service
+    reader: TraceReader = request.app.state.trace_reader
+    try:
+        timeline = await reader.timeline(trace_id, task_id) if trace_id else None
+    except TraceUnavailable:
+        return render("_timeline.html", state="unavailable", task_id=task_id)
+    settling = detail.completed_at is not None and datetime.now(UTC) - detail.completed_at < TRACE_SETTLE
+    if trace_id and settling and (timeline is None or not timeline.complete):
+        return render("_timeline.html", state="pending", task_id=task_id)
+    if timeline is None:
+        return render("_timeline.html", state="missing", task_id=task_id)
+    return render("_timeline.html", state="ready", task_id=task_id, view=build_timeline(timeline))
 
 
 # --------------------------------------------------------------------------- new task

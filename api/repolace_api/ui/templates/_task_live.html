@@ -116,6 +116,14 @@
   {% endif %}
 </section>
 
+{# Loaded on its own, so a slow or missing trace store never holds up the page. #}
+{% if timeline %}
+<section class="panel" id="timeline" aria-labelledby="tlh" hx-get="/ui/tasks/{{ t.id }}/timeline" hx-trigger="load" hx-swap="outerHTML">
+  <header><h2 id="tlh">Timeline</h2></header>
+  <div class="body muted">Loading the timeline.</div>
+</section>
+{% endif %}
+
 <dl class="card facts">
   <div><dt>Issue</dt><dd>{% if is_https(t.issue_url) %}<a href="{{ t.issue_url }}" target="_blank" rel="noopener noreferrer" class="mono">{{ t.repo_full_name }}#{{ t.issue_number }}</a>{% else %}<span class="mono">{{ t.repo_full_name }}#{{ t.issue_number }}</span>{% endif %}</dd></div>
   <div><dt>Target branch</dt><dd><span class="branch">{{ icon("branch") }}{{ t.target_branch }}</span></dd></div>

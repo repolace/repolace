@@ -68,3 +68,10 @@ Entry format: `## YYYY-MM-DD - short title`, then bullets. Mark anything not che
 - Database tests added for `testruns.record_test_run`, the agent's search tool, and the waitlist insert under the site role's own grants. The plan also listed `github_sync.py`; the webhook and admin-command tests already cover it.
 - Found, not fixed: a maintenance worker told to stop while a job is running can hang for ever (Celery's shutdown reads a pipe that its embedded beat still holds open). Docker kills it after the grace period and every maintenance job is safe to repeat, so it costs a slow stop.
 - Found: Celery prefers the `CELERY_BROKER_URL` environment variable to the address passed to `Celery(broker=...)`. Both are the same in every deployment here.
+
+## 2026-12-27 - PR #102 merged; Timeline on the task page
+
+- PR #102 (end-to-end tests) merged with every check green, including the first run of the `e2e` job on GitHub.
+- Branch `phase-3/task-timeline`: a finished product task's page shows its stages, attempts, model calls, tools and sandbox runs with durations and costs, read from Tempo by the API (`TEMPO_URL`, off by default).
+- Looked at in headless Chromium at desktop and phone width and in dark mode, with a synthetic trace sent through the local collector into Tempo. With Tempo stopped the page still loaded and the section said it could not be loaded; it recovered when Tempo came back.
+- Not shown: the timeline of a real task, or a click through the folded groups in a real browser.

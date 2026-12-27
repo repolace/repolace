@@ -94,6 +94,18 @@ class UiSettings(BaseSettings):
     #: The public website's origin: the app's header and footer link to its benchmark, docs and other pages.
     ui_site_url: str = "https://repolace.rounakkumarsingh.com"
 
+    #: Tempo's origin, which the task page's Timeline is read from (by this process, never the browser).
+    #: Empty: no Timeline.
+    tempo_url: str = ""
+    #: The bearer token that reads traces. Not the one that sends them (`TELEMETRY_OTLP_TOKEN`).
+    tempo_token: str = ""
+
+    @field_validator("tempo_url")
+    @classmethod
+    def _tempo_url_is_an_origin(cls, value: str) -> str:
+        value = value.strip()
+        return _check_origin(value, "TEMPO_URL") if value else ""
+
     @field_validator("ui_site_url")
     @classmethod
     def _site_url_is_an_origin(cls, value: str) -> str:

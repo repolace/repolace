@@ -1,0 +1,38 @@
+{% from "_icons.html" import icon %}
+{% macro bar(l) %}<svg class="tlbar" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect class="track" x="0" y="0" width="100" height="8"/><rect class="{{ 'bad' if l.failed else 'fill' }}" x="{{ l.x }}" y="0" width="{{ l.width }}" height="8"/></svg>{% endmacro %}
+{% macro table(lines, caption, first) %}
+<div class="tablewrap" role="region" aria-label="{{ caption }}" tabindex="0">
+  <table class="timeline">
+    <caption class="sr">{{ caption }}</caption>
+    <thead><tr><th scope="col">{{ first }}</th><th scope="col" class="barcell"><span class="sr">When</span></th><th scope="col" class="num start">Started after</th><th scope="col" class="num">Took</th><th scope="col" class="num">Cost</th></tr></thead>
+    <tbody>
+      {% for l in lines %}
+      <tr>
+        <td><span{% if l.mono %} class="mono"{% endif %}>{{ l.label }}</span>{% if l.problem %} <span class="res {{ 'bad' if l.failed else 'warn' }}">{{ icon("x" if l.failed else "triangle") }}{{ l.problem }}</span>{% endif %}{% if l.note %}<span class="tlnote">{{ l.note }}</span>{% endif %}</td>
+        <td class="barcell">{{ bar(l) }}</td>
+        <td class="num start">{{ l.start }}</td>
+        <td class="num">{{ l.took }}</td>
+        <td class="num">{{ l.cost }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endmacro %}
+{# `state` is ready, pending (asks again), missing or unavailable. The section replaces itself. #}
+<section class="panel" id="timeline" aria-labelledby="tlh"{% if state == "pending" %} hx-get="/ui/tasks/{{ task_id }}/timeline" hx-trigger="load delay:5s" hx-swap="outerHTML"{% endif %}>
+  <header><h2 id="tlh">Timeline</h2>{% if state == "ready" %}<span class="muted">measured from the moment the task was queued</span>{% endif %}</header>
+  {% if state == "ready" %}
+  {% if not view.complete %}<div class="body muted">The worker stopped before it could send the whole trace, so parts of this timeline are missing.</div>{% endif %}
+  {{ table(view.lines, "Timeline by stage", "Stage") }}
+  {% for g in view.groups %}
+  <details class="tlgroup">
+    <summary>{{ icon("chevron", "chev") }}<span class="tltitle">{{ g.title }}</span><span class="muted">{{ g.summary }}</span></summary>
+    {{ table(g.lines, g.title, "Step") }}
+    {% if g.hidden %}<p class="body muted">and {{ g.hidden }} more</p>{% endif %}
+  </details>
+  {% endfor %}
+  {% elif state == "pending" %}<div class="body muted">The trace is still being written. It appears here in a moment.</div>
+  {% elif state == "missing" %}<div class="body muted">There is no trace for this task. Traces are kept for a limited time, and a task that ran without tracing never had one.</div>
+  {% else %}<div class="body muted">The timeline could not be loaded. The rest of this page does not depend on it.</div>{% endif %}
+</section>
